@@ -42,6 +42,9 @@ describe("bestimmeRisikoklasse", () => {
       "src/app/(public)/anmeldung/page.tsx",
       "src/app/(public)/layout.tsx",
       "src/actions/collective-registration.ts",
+      // Spec 037: public preregistration.
+      "src/app/(public)/voranmeldung/page.tsx",
+      "src/actions/collective-preregistration.ts",
       "src/lib/local-db.ts",
       "docker/compose.yaml",
       "docker/local.env",
@@ -115,6 +118,7 @@ describe("bestimmeRisikoklasse", () => {
     const spec = (zeile: string) =>
       bestimmeRisikoklasse([{ pfad: "docs/specs/002-login.md", zeilen: { hinzu: [zeile], entfernt: [] } }]);
     expect(spec("## Ziel").klasse).toBe("A");
+    expect(spec("Freigabe: ☑").klasse).toBe("C");
     expect(spec("Freigabe Franz: ☑").klasse).toBe("C");
   });
 

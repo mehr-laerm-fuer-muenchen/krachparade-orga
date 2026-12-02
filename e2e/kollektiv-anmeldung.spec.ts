@@ -29,8 +29,23 @@ function berlinDay(offset: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(moment);
 }
 
-async function setWindow(page: Page, opensOn: string, closesOn: string) {
+/** Spec 037: /kollektive has two areas, both closed at first. */
+async function openSection(page: Page, title: string) {
+  const details = page.locator("details").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
+  await expect(details).toHaveCount(1);
+  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await details.locator(":scope > summary").click();
+  }
+  await expect(details).toHaveAttribute("open", "");
+}
+
+async function openRegistrations(page: Page) {
   await page.goto("/kollektive");
+  await openSection(page, "Verbindliche Anmeldung");
+}
+
+async function setWindow(page: Page, opensOn: string, closesOn: string) {
+  await openRegistrations(page);
   const form = page.getByRole("form", { name: "Zeitfenster der Anmeldung" });
   if (opensOn === "" && closesOn === "") {
     await form.getByRole("button", { name: "Anmeldung schließen" }).click();
@@ -119,7 +134,7 @@ test.describe("Kollektiv-Anmeldung", () => {
     const name = `E2E Testkollektiv ${testInfo.project.name} ${Date.now()}`;
 
     await devLogin(page, "Kim Brenner");
-    await page.goto("/kollektive");
+    await openRegistrations(page);
     const windowForm = page.getByRole("form", { name: "Zeitfenster der Anmeldung" });
     const formerOpens = await windowForm.getByLabel("Offen ab").inputValue();
     const formerCloses = await windowForm.getByLabel("Offen bis").inputValue();
@@ -206,7 +221,7 @@ test.describe("Kollektiv-Anmeldung", () => {
       const mailSent = await expectConfirmationMail(request, name);
 
       // The core team sees, accepts and deletes the registration.
-      await page.goto("/kollektive");
+      await openRegistrations(page);
 
       // Spec 033: the T-shirt overview lists the collective with its order.
       // Totals are not checked exactly, the seed has other registrations.
@@ -235,6 +250,7 @@ test.describe("Kollektiv-Anmeldung", () => {
       await page.getByRole("button", { name: "Anmeldung löschen" }).click();
       await page.getByRole("alertdialog", { name: "Löschen bestätigen" }).getByRole("button", { name: "Endgültig löschen" }).click();
       await expect(page).toHaveURL(/\/kollektive$/);
+      await openSection(page, "Verbindliche Anmeldung");
       await expect(page.getByRole("link", { name })).toHaveCount(0);
     } finally {
       await setWindow(page, formerOpens, formerCloses);
@@ -244,7 +260,7 @@ test.describe("Kollektiv-Anmeldung", () => {
 
   test("geschlossene Anmeldung zeigt nur einen Hinweis", async ({ page }) => {
     await devLogin(page, "Kim Brenner");
-    await page.goto("/kollektive");
+    await openRegistrations(page);
     const windowForm = page.getByRole("form", { name: "Zeitfenster der Anmeldung" });
     const formerOpens = await windowForm.getByLabel("Offen ab").inputValue();
     const formerCloses = await windowForm.getByLabel("Offen bis").inputValue();

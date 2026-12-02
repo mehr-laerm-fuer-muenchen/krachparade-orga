@@ -1,12 +1,13 @@
 # SPEC NNN – Titel
 
-Freigabe Franz: ☐
+Freigabe: ☐
 Zweig: `agent/NNN-kurzname` · Risikoklasse A/B/C (Einschätzung, maßgeblich ist das Skript) · lokal/Autopilot · DB: nein / ja: …
 
 <!--
+Lokal im Chat: Nach kurzem Review reicht ein „Ja“ im Chat; der Agent setzt dann `Freigabe: ☑`
+und baut die Spec.
 Als GitHub-Issue: Titel genau `NNN-kurzname` (z. B. `002-login`), Label `spec`,
-dieser Text als Issue-Text. Freigabe = Label `go` setzen; der Workflow setzt den Haken
-und schreibt den Go-Vermerk. Den Haken nie selbst setzen lassen.
+dieser Text als Issue-Text. Freigabe in GitHub = Label `go` setzen.
 -->
 
 ## Ziel
