@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import { addressOf, mailConfig } from "./config";
 
-// Spec 032: sends one plain-text mail over SMTP (Gmail in production, Mailpit
+// Spec 032: sends one mail (plain text, spec 037: optionally with HTML) over SMTP (Gmail in production, Mailpit
 // locally). Server only. Logs only error names, never addresses, contents or
 // settings.
 
@@ -10,6 +10,8 @@ export type OutgoingMail = {
   cc?: string | null;
   subject: string;
   text: string;
+  /** Spec 037: HTML part; `text` stays as the fallback. */
+  html?: string;
 };
 
 const TIMEOUT_MS = 10_000;
@@ -46,6 +48,7 @@ export async function sendMail(mail: OutgoingMail): Promise<boolean> {
       cc: mail.cc ?? undefined,
       subject: mail.subject,
       text: mail.text,
+      html: mail.html,
     });
     return true;
   } catch (error) {

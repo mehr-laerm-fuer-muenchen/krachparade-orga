@@ -45,8 +45,8 @@ describe("latestNewsId", () => {
     expect(latestNewsId([])).toBeNull();
   });
 
-  it("is the entry of spec 034", () => {
-    expect(latestNewsId(NEWS)).toBe("034-dunkles-design");
+  it("is the entry of spec 037", () => {
+    expect(latestNewsId(NEWS)).toBe("037-kollektiv-voranmeldung");
   });
 });
 

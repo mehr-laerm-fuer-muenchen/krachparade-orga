@@ -16,6 +16,25 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "037-kollektiv-voranmeldung",
+    date: "2026-12-02",
+    title: "Voranmeldung für Kollektive",
+    items: [
+      {
+        lead: "Öffentliche Voranmeldung unter /voranmeldung",
+        text: "Kollektive melden sich mit Namen, E-Mail und Handynummer unverbindlich vorab an.",
+      },
+      {
+        lead: "Automatische Einladungs-Mail",
+        text: "Nach dem Absenden geht eine formatierte HTML-Mail mit Bestätigung und Location-Einladung raus.",
+      },
+      {
+        lead: "Zwei Bereiche unter „Kollektive“",
+        text: "Du klappst jetzt getrennt zwischen „Voranmeldung Kollektive“ und „Verbindliche Anmeldung“ auf.",
+      },
+    ],
+  },
+  {
     id: "034-dunkles-design",
     date: "2026-11-18",
     title: "Hell oder dunkel – du entscheidest",

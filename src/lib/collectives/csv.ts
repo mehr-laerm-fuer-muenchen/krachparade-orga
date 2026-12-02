@@ -66,7 +66,7 @@ function yesNo(value: boolean | null): string {
 }
 
 /** "18.11.2026 14:05" in Europe/Berlin. */
-function formatDateTime(moment: Date): string {
+export function formatDateTime(moment: Date): string {
   return new Intl.DateTimeFormat("de-DE", {
     timeZone: "Europe/Berlin",
     day: "2-digit",

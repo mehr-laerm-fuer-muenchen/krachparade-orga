@@ -7,7 +7,7 @@ import { checkText, timeToMinutes, validateDayTemplate, type DayTemplate, type D
 import type { Placement } from "../lib/plan-engine";
 import { DAY_TEMPLATE } from "./day-template";
 import { KP27_PLAN, KP27_PLAN_NOTES, KP27_PLAN_TODOS } from "./kp27-template";
-import { TEST_COLLECTIVES } from "./collectives-test-data";
+import { TEST_COLLECTIVES, TEST_PREREGISTRATIONS } from "./collectives-test-data";
 
 const isProd = process.argv.includes("--prod");
 if (isProd) {
@@ -18,7 +18,7 @@ if (isProd) {
   process.env.DATABASE_URL = prodUrl;
 }
 
-export const SEED_VERSION = "12";
+export const SEED_VERSION = "13";
 
 /** Made-up test members (spec 002), never in production. */
 export const TEST_MEMBERS = [
@@ -498,6 +498,7 @@ export async function seed({ prod }: { prod: boolean }) {
     await seedTestFeedback();
     await seedTestDay();
     await seedTestCollectives();
+    await seedTestPreregistrations();
   } else {
     await seedKp27Template();
     await seedDayTemplate();
@@ -528,6 +529,34 @@ export async function seed({ prod }: { prod: boolean }) {
     }
     console.log(
       `collective_registrations: ${removed.length} E2E-Anmeldungen entfernt, ${created} angelegt, ${TEST_COLLECTIVES.length - created} schon vorhanden`
+    );
+  }
+
+  /**
+   * Spec 037, never in production: removes "E2E …" preregistrations and adds
+   * the made-up ones once. Window and location invite stay as they are.
+   */
+  async function seedTestPreregistrations() {
+    const { collectivePreregistrations } = await import("./schema");
+    const { like } = await import("drizzle-orm");
+    const { preregistrationInput } = await import("../lib/collectives/preregistration-schema");
+    const { preregistrationRow } = await import("./collectives");
+    const removed = await db
+      .delete(collectivePreregistrations)
+      .where(like(collectivePreregistrations.collectiveName, "E2E %"))
+      .returning({ id: collectivePreregistrations.id });
+    let created = 0;
+    for (const entry of TEST_PREREGISTRATIONS) {
+      const row = preregistrationRow(preregistrationInput.parse(entry.input), edition.id, new Date());
+      const inserted = await db
+        .insert(collectivePreregistrations)
+        .values({ ...row, status: entry.status })
+        .onConflictDoNothing()
+        .returning({ id: collectivePreregistrations.id });
+      created += inserted.length;
+    }
+    console.log(
+      `collective_preregistrations: ${removed.length} E2E-Voranmeldungen entfernt, ${created} angelegt, ${TEST_PREREGISTRATIONS.length - created} schon vorhanden`
     );
   }
 

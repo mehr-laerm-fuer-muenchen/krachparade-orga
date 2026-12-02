@@ -104,6 +104,14 @@ export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
   rejected: "Abgesagt",
 };
 
+export const PREREGISTRATION_STATUSES = ["new", "invited", "done"] as const;
+export type PreregistrationStatus = (typeof PREREGISTRATION_STATUSES)[number];
+export const PREREGISTRATION_STATUS_LABELS: Record<PreregistrationStatus, string> = {
+  new: "Neu",
+  invited: "Eingeladen",
+  done: "Erledigt",
+};
+
 /** Contact address of the organisers, shown on the public pages. */
 export const ORGA_EMAIL = "mehr.laerm.fuer.muenchen@gmail.com";
 /** Page with the rules for stewards (from the Google form). */
