@@ -37,12 +37,21 @@ function section(page: Page, title: string) {
   return page.locator("details").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
 }
 
-/** Opens one of the two areas on /kollektive (closed at first) by clicking its heading row. */
-async function openSection(page: Page, title: string) {
+/**
+ * Opens one of the two areas on /kollektive by clicking its heading row. After
+ * a fresh load both are closed; after a client-side navigation back (e.g.
+ * router.push after deleting) Next.js keeps the former page state, so the
+ * area may still be open – pass `freshlyLoaded: false` there.
+ */
+async function openSection(page: Page, title: string, { freshlyLoaded = true } = {}) {
   const details = section(page, title);
   await expect(details).toHaveCount(1);
-  await expect(details).not.toHaveAttribute("open");
-  await details.locator(":scope > summary").click();
+  if (freshlyLoaded) {
+    await expect(details).not.toHaveAttribute("open");
+  }
+  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await details.locator(":scope > summary").click();
+  }
   await expect(details).toHaveAttribute("open", "");
   return details;
 }
@@ -251,7 +260,7 @@ test.describe("Kollektiv-Voranmeldung", () => {
         .getByRole("button", { name: "Endgültig löschen" })
         .click();
       await expect(page).toHaveURL(/\/kollektive$/);
-      const after = await openSection(page, "Voranmeldung Kollektive");
+      const after = await openSection(page, "Voranmeldung Kollektive", { freshlyLoaded: false });
       await expect(after.getByRole("link", { name })).toHaveCount(0);
     } finally {
       await setLocation(page, former.date, former.time, former.location);
