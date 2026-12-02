@@ -22,6 +22,7 @@ import {
   type PlanConflict,
 } from "@/actions/plan";
 import { FieldError } from "@/components/field-error";
+import { DateInput } from "@/components/date-input";
 import { NoteHistory, PRIVACY_HINT } from "@/components/note-history";
 import { useSaveStatus, type FieldStatus, type SaveOutcome } from "@/components/save-status";
 import { StatusPill } from "@/components/status-pill";
@@ -886,14 +887,12 @@ function FixedEditor({
         </div>
       ) : (
         <Labeled label="Festes Datum">
-          <input
-            type="date"
+          <DateInput
             defaultValue={element.fixedDate ?? dayToDate(element.start, dDay)}
             aria-invalid={failed}
-            onChange={(event) => {
-              const value = event.target.value;
-              // Date fields only report complete, valid dates (or nothing).
-              if (/^\d{4}-\d{2}-\d{2}$/.test(value) && value !== element.fixedDate) onDate(value);
+            onChange={(value) => {
+              // DateInput only reports complete, valid dates (or "" when emptied).
+              if (value !== "" && value !== element.fixedDate) onDate(value);
             }}
             className={`${INPUT} w-48`}
           />

@@ -131,15 +131,15 @@ test.describe("App-Rahmen", () => {
   test("Datum der Krachparade ändern zeigt den neuen Abstand in der Kopfleiste", async ({ page }) => {
     await devLogin(page, "Kim Brenner");
     await page.goto("/einstellungen");
-    await expect(page.getByLabel("Datum der Krachparade", { exact: true })).toHaveValue("2027-05-08");
+    await expect(page.getByLabel("Datum der Krachparade", { exact: true })).toHaveValue("08.05.2027");
     const before = await daysToGo(page);
     test.skip(before === null, "braucht eine Krachparade, die noch nicht vorbei ist");
 
-    await setDDay(page, "2027-05-15");
+    await setDDay(page, "15.05.2027");
     await expect(page.getByTestId("dday-label")).toHaveText(countdownText(before! + 7));
     await expect(page.getByRole("banner").getByText("Krachparade 15.05.2027")).toBeVisible();
 
-    await setDDay(page, "2027-05-08");
+    await setDDay(page, "08.05.2027");
     await expect(page.getByTestId("dday-label")).toHaveText(countdownText(before!));
   });
 
