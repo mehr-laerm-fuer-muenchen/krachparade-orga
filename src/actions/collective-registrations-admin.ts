@@ -4,13 +4,14 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { setRegistrationWindow } from "@/db/collectives";
+import { setPreregistrationLocation, setPreregistrationWindow, setRegistrationWindow } from "@/db/collectives";
 import { getCurrentEdition } from "@/db/editions";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
-import { collectiveRegistrations, type Member } from "@/db/schema";
+import { collectivePreregistrations, collectiveRegistrations, type Member } from "@/db/schema";
 import { NOTE_MAX } from "@/lib/collectives/limits";
-import { REGISTRATION_STATUSES } from "@/lib/collectives/options";
+import { PREREGISTRATION_STATUSES, REGISTRATION_STATUSES } from "@/lib/collectives/options";
+import { preregistrationLocationInput } from "@/lib/collectives/preregistration-schema";
 import { isPastRetention, retentionEnd } from "@/lib/collectives/retention";
 import { windowError } from "@/lib/collectives/window";
 import { formatGermanDate, todayInBerlin } from "@/lib/dday";
@@ -151,5 +152,159 @@ export async function deleteAllRegistrations(): Promise<CollectiveActionResult> 
   }
   await db.delete(collectiveRegistrations).where(eq(collectiveRegistrations.editionId, edition.id));
   revalidate();
+  return { ok: true };
+}
+
+// Spec 037: preregistrations (/voranmeldung). Same rules as above: status and
+// note for every active member; deleting, window and location invite for admins.
+
+const PREREGISTRATION_NOT_FOUND = "Diese Voranmeldung gibt es nicht.";
+
+function revalidatePreregistration(preregistrationId?: string) {
+  revalidatePath("/kollektive");
+  if (preregistrationId) revalidatePath(`/kollektive/voranmeldung/${preregistrationId}`);
+}
+
+/** Updates one preregistration of the current edition; false if there is none. */
+async function updatePreregistration(
+  preregistrationId: string,
+  values: Partial<typeof collectivePreregistrations.$inferInsert>
+): Promise<boolean> {
+  const edition = await getCurrentEdition();
+  if (!edition) return false;
+  const updated = await db
+    .update(collectivePreregistrations)
+    .set({ ...values, updatedAt: new Date() })
+    .where(
+      and(
+        eq(collectivePreregistrations.id, preregistrationId),
+        eq(collectivePreregistrations.editionId, edition.id)
+      )
+    )
+    .returning({ id: collectivePreregistrations.id });
+  return updated.length > 0;
+}
+
+export async function setPreregistrationStatus(
+  preregistrationId: unknown,
+  status: unknown
+): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  const parsedId = id.safeParse(preregistrationId);
+  const parsedStatus = z.enum(PREREGISTRATION_STATUSES).safeParse(status);
+  if (!parsedId.success) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  if (!parsedStatus.success) return { ok: false, message: "Bitte einen Status wählen." };
+  if (!(await updatePreregistration(parsedId.data, { status: parsedStatus.data }))) {
+    return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  }
+  revalidatePreregistration(parsedId.data);
+  return { ok: true };
+}
+
+export async function setPreregistrationNote(
+  preregistrationId: unknown,
+  note: unknown
+): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  const parsedId = id.safeParse(preregistrationId);
+  if (!parsedId.success) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  const parsedNote = z
+    .string()
+    .nullish()
+    .transform((value) => value?.trim() ?? "")
+    .pipe(z.string().max(NOTE_MAX, `Höchstens ${NOTE_MAX} Zeichen.`))
+    .safeParse(note);
+  if (!parsedNote.success) return { ok: false, message: parsedNote.error.issues[0]?.message ?? GENERIC_ERROR };
+  const internalNote = parsedNote.data.length > 0 ? parsedNote.data : null;
+  if (!(await updatePreregistration(parsedId.data, { internalNote }))) {
+    return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  }
+  revalidatePreregistration(parsedId.data);
+  return { ok: true };
+}
+
+export async function deletePreregistration(preregistrationId: unknown): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  if (!actor.isAdmin) return { ok: false, message: ADMINS_ONLY };
+  const parsedId = id.safeParse(preregistrationId);
+  if (!parsedId.success) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  const edition = await getCurrentEdition();
+  if (!edition) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  const deleted = await db
+    .delete(collectivePreregistrations)
+    .where(
+      and(eq(collectivePreregistrations.id, parsedId.data), eq(collectivePreregistrations.editionId, edition.id))
+    )
+    .returning({ id: collectivePreregistrations.id });
+  if (deleted.length === 0) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  revalidatePreregistration();
+  return { ok: true };
+}
+
+/** Both dates set, or both empty (= preregistration closed). */
+export async function updatePreregistrationWindow(
+  opensOn: unknown,
+  closesOn: unknown
+): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  if (!actor.isAdmin) return { ok: false, message: ADMINS_ONLY };
+  const edition = await getCurrentEdition();
+  if (!edition) return { ok: false, message: NO_EDITION };
+
+  const empty = (value: unknown) => value === null || value === undefined || value === "";
+  if (empty(opensOn) && empty(closesOn)) {
+    await setPreregistrationWindow(edition.id, null, null);
+    revalidatePreregistration();
+    revalidatePath("/voranmeldung");
+    return { ok: true };
+  }
+  const opens = isoDate.safeParse(opensOn);
+  const closes = isoDate.safeParse(closesOn);
+  if (!opens.success || !closes.success) return { ok: false, message: "Bitte Start und Ende angeben." };
+  const error = windowError(opens.data, closes.data, edition.dDay);
+  if (error) return { ok: false, message: error };
+  await setPreregistrationWindow(edition.id, opens.data, closes.data);
+  revalidatePreregistration();
+  revalidatePath("/voranmeldung");
+  return { ok: true };
+}
+
+/** Date, time and place for the invite in the confirmation mail; each may be empty. */
+export async function updatePreregistrationLocation(
+  eventDate: unknown,
+  eventTime: unknown,
+  eventLocation: unknown
+): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  if (!actor.isAdmin) return { ok: false, message: ADMINS_ONLY };
+  const edition = await getCurrentEdition();
+  if (!edition) return { ok: false, message: NO_EDITION };
+  const parsed = preregistrationLocationInput.safeParse({ eventDate, eventTime, eventLocation });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? GENERIC_ERROR };
+  await setPreregistrationLocation(edition.id, parsed.data);
+  revalidatePreregistration();
+  return { ok: true };
+}
+
+/** Deletes every preregistration of the current edition, from the retention end on. */
+export async function deleteAllPreregistrations(): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  if (!actor.isAdmin) return { ok: false, message: ADMINS_ONLY };
+  const edition = await getCurrentEdition();
+  if (!edition) return { ok: false, message: NO_EDITION };
+  if (!isPastRetention(edition.dDay, todayInBerlin(new Date()))) {
+    return {
+      ok: false,
+      message: `Löschen geht erst ab dem ${formatGermanDate(retentionEnd(edition.dDay))}.`,
+    };
+  }
+  await db.delete(collectivePreregistrations).where(eq(collectivePreregistrations.editionId, edition.id));
+  revalidatePreregistration();
   return { ok: true };
 }

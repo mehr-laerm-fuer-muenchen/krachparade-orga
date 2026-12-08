@@ -36,9 +36,25 @@ export const editions = pgTable(
     /** Spec 031: window of the public registration form; both empty = closed. */
     registrationOpensOn: date("registration_opens_on", { mode: "string" }),
     registrationClosesOn: date("registration_closes_on", { mode: "string" }),
+    /** Spec 037: window and location invite for the public preregistration form. */
+    preregistrationOpensOn: date("preregistration_opens_on", { mode: "string" }),
+    preregistrationClosesOn: date("preregistration_closes_on", { mode: "string" }),
+    preregistrationEventDate: date("preregistration_event_date", { mode: "string" }),
+    preregistrationEventTime: text("preregistration_event_time"),
+    preregistrationEventLocation: text("preregistration_event_location"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("editions_one_current").on(table.isCurrent).where(sql`${table.isCurrent}`)]
+  (table) => [
+    uniqueIndex("editions_one_current").on(table.isCurrent).where(sql`${table.isCurrent}`),
+    check(
+      "editions_preregistration_event_time",
+      sql`char_length(${table.preregistrationEventTime}) <= 40`
+    ),
+    check(
+      "editions_preregistration_event_location",
+      sql`char_length(${table.preregistrationEventLocation}) <= 200`
+    ),
+  ]
 );
 
 export type Edition = typeof editions.$inferSelect;
@@ -647,6 +663,50 @@ export const collectiveRegistrations = pgTable(
 );
 
 export type CollectiveRegistration = typeof collectiveRegistrations.$inferSelect;
+
+/**
+ * Spec 037: preregistrations of collectives from the public form /voranmeldung.
+ * Holds phone numbers (exception in AGENTS.md); all rows of an edition are
+ * deleted three months after its D-Day. Lengths are checked with Zod
+ * (src/lib/collectives/preregistration-schema.ts).
+ */
+export const collectivePreregistrations = pgTable(
+  "collective_preregistrations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editionId: uuid("edition_id")
+      .notNull()
+      .references(() => editions.id),
+    status: text("status").notNull().default("new"),
+    internalNote: text("internal_note"),
+
+    collectiveName: text("collective_name").notNull(),
+    contactFirstName: text("contact_first_name").notNull(),
+    contactLastName: text("contact_last_name").notNull(),
+    contactEmail: text("contact_email").notNull(),
+    contactPhone: text("contact_phone").notNull(),
+
+    privacyConfirmedAt: timestamp("privacy_confirmed_at", { withTimezone: true }).notNull(),
+    /** When the confirmation + location invitation mail went out; null = not (yet) sent. */
+    confirmationSentAt: timestamp("confirmation_sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "collective_preregistrations_status",
+      sql`${table.status} in ('new', 'invited', 'done')`
+    ),
+    index("collective_preregistrations_edition_created").on(table.editionId, table.createdAt),
+    uniqueIndex("collective_preregistrations_edition_name_email").on(
+      table.editionId,
+      sql`lower(${table.collectiveName})`,
+      table.contactEmail
+    ),
+  ]
+);
+
+export type CollectivePreregistration = typeof collectivePreregistrations.$inferSelect;
 
 /**
  * Spec 022: read-only view for the feedback triage, without `created_by` and

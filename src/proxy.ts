@@ -5,7 +5,8 @@ import { devLoginEnvFromProcess, isDevLoginEnabled } from "@/lib/dev-login";
 // "/anmeldung": public registration form of the collectives (spec 031).
 // "/datenschutz": privacy policy, linked from the Google consent screen (spec 035).
 // "/start": public start page, shown at "/" without a session (spec 036).
-const PUBLIC_PATHS = ["/login", "/api/auth", "/anmeldung", "/datenschutz", "/start"];
+// "/voranmeldung": public preregistration form of the collectives (spec 037).
+const PUBLIC_PATHS = ["/login", "/api/auth", "/anmeldung", "/datenschutz", "/start", "/voranmeldung"];
 
 function isUnder(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);

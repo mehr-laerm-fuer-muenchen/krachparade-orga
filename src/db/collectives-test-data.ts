@@ -1,4 +1,5 @@
-import { emptyShirtOrder, type RegistrationStatus } from "../lib/collectives/options";
+import { emptyShirtOrder, type PreregistrationStatus, type RegistrationStatus } from "../lib/collectives/options";
+import type { PreregistrationInput } from "../lib/collectives/preregistration-schema";
 import type { RegistrationInput } from "../lib/collectives/registration-schema";
 
 // Spec 031: made-up registrations of collectives for the dev seed, never in
@@ -123,6 +124,32 @@ export const TEST_COLLECTIVES: TestCollective[] = [
       vehicleLeadSize: "XXL",
       vehicleLeadPhone: "+49 000 0000007",
       shirts: shirts(0, 0),
+    },
+  },
+];
+
+/** Spec 037: made-up preregistrations for the dev seed, never in production. */
+export const TEST_PREREGISTRATIONS: { status: PreregistrationStatus; input: PreregistrationInput }[] = [
+  {
+    status: "new",
+    input: {
+      collectiveName: "Testkollektiv Vorlauf",
+      contactFirstName: "Mika",
+      contactLastName: "Vorlauf",
+      contactEmail: "mika.vorlauf@example.org",
+      contactPhone: "+49 000 0000071",
+      privacyConfirmed: true,
+    },
+  },
+  {
+    status: "invited",
+    input: {
+      collectiveName: "Klangkollektiv Ost",
+      contactFirstName: "Sasha",
+      contactLastName: "Ostklang",
+      contactEmail: "sasha.ostklang@example.org",
+      contactPhone: "+49 000 0000072",
+      privacyConfirmed: true,
     },
   },
 ];

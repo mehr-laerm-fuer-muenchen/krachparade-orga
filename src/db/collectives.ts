@@ -3,13 +3,21 @@ import type {
   EventSize,
   HomeBase,
   MusicType,
+  PreregistrationStatus,
   RegistrationStatus,
   Vehicle,
   VestSize,
 } from "@/lib/collectives/options";
+import type { PreregistrationData, PreregistrationLocationData } from "@/lib/collectives/preregistration-schema";
 import type { RegistrationData } from "@/lib/collectives/registration-schema";
 import { db } from "./index";
-import { collectiveRegistrations, editions, type CollectiveRegistration } from "./schema";
+import {
+  collectivePreregistrations,
+  collectiveRegistrations,
+  editions,
+  type CollectivePreregistration,
+  type CollectiveRegistration,
+} from "./schema";
 
 // Spec 031: registrations of collectives. Pages and actions check access
 // before calling these functions.
@@ -110,5 +118,103 @@ export async function setRegistrationWindow(editionId: string, opensOn: string |
   await db
     .update(editions)
     .set({ registrationOpensOn: opensOn, registrationClosesOn: closesOn })
+    .where(eq(editions.id, editionId));
+}
+
+// Spec 037: preregistrations of collectives (/voranmeldung).
+
+/** A stored preregistration with the status narrowed to its options. */
+export type Preregistration = Omit<CollectivePreregistration, "status"> & { status: PreregistrationStatus };
+
+/** Checked form input → row values (the confirmation becomes a timestamp). */
+export function preregistrationRow(data: PreregistrationData, editionId: string, now: Date) {
+  const { privacyConfirmed, ...fields } = data;
+  if (privacyConfirmed !== true) {
+    throw new Error("Bestätigung fehlt");
+  }
+  return { ...fields, editionId, privacyConfirmedAt: now };
+}
+
+/** All preregistrations of an edition, newest first. */
+export async function listPreregistrations(editionId: string): Promise<Preregistration[]> {
+  const rows = await db
+    .select()
+    .from(collectivePreregistrations)
+    .where(eq(collectivePreregistrations.editionId, editionId))
+    .orderBy(desc(collectivePreregistrations.createdAt));
+  return rows as Preregistration[];
+}
+
+/** One preregistration of an edition, or null. */
+export async function getPreregistration(editionId: string, id: string): Promise<Preregistration | null> {
+  const [row] = await db
+    .select()
+    .from(collectivePreregistrations)
+    .where(and(eq(collectivePreregistrations.editionId, editionId), eq(collectivePreregistrations.id, id)))
+    .limit(1);
+  return (row as Preregistration | undefined) ?? null;
+}
+
+/** Only the collective name for the thank-you page; only shortly after sending. */
+export async function getRecentPreregistrationSummary(
+  id: string,
+  withinMinutes: number
+): Promise<{ collectiveName: string } | null> {
+  const [row] = await db
+    .select({ collectiveName: collectivePreregistrations.collectiveName })
+    .from(collectivePreregistrations)
+    .where(
+      and(
+        eq(collectivePreregistrations.id, id),
+        gte(collectivePreregistrations.createdAt, sql`now() - make_interval(mins => ${Math.trunc(withinMinutes)})`)
+      )
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+export async function countPreregistrations(editionId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(collectivePreregistrations)
+    .where(eq(collectivePreregistrations.editionId, editionId));
+  return row?.total ?? 0;
+}
+
+/** Same collective name (ignoring case) and contact e-mail in the edition. */
+export async function preregistrationExists(
+  editionId: string,
+  collectiveName: string,
+  contactEmail: string
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: collectivePreregistrations.id })
+    .from(collectivePreregistrations)
+    .where(
+      and(
+        eq(collectivePreregistrations.editionId, editionId),
+        sql`lower(${collectivePreregistrations.collectiveName}) = lower(${collectiveName})`,
+        eq(collectivePreregistrations.contactEmail, contactEmail)
+      )
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+export async function setPreregistrationWindow(editionId: string, opensOn: string | null, closesOn: string | null) {
+  await db
+    .update(editions)
+    .set({ preregistrationOpensOn: opensOn, preregistrationClosesOn: closesOn })
+    .where(eq(editions.id, editionId));
+}
+
+export async function setPreregistrationLocation(editionId: string, location: PreregistrationLocationData) {
+  await db
+    .update(editions)
+    .set({
+      preregistrationEventDate: location.eventDate,
+      preregistrationEventTime: location.eventTime,
+      preregistrationEventLocation: location.eventLocation,
+    })
     .where(eq(editions.id, editionId));
 }

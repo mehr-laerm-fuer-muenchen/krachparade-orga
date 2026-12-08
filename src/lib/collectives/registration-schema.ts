@@ -38,12 +38,12 @@ function tooLong(max: number) {
   return `Höchstens ${max} Zeichen.`;
 }
 
-function requiredText(max: number) {
+export function requiredText(max: number) {
   return z.string({ error: ERROR_REQUIRED }).trim().min(1, ERROR_REQUIRED).max(max, tooLong(max));
 }
 
 /** Trimmed; empty → null. */
-function optionalText(max: number) {
+export function optionalText(max: number) {
   return z
     .string()
     .nullish()
@@ -52,7 +52,7 @@ function optionalText(max: number) {
     .transform((value) => (value.length > 0 ? value : null));
 }
 
-const email = z
+export const email = z
   .string({ error: ERROR_EMAIL })
   .trim()
   .toLowerCase()
@@ -72,7 +72,7 @@ export function isValidPhone(value: string): boolean {
   return PHONE_PATTERN.test(value) && (value.match(/\d/g)?.length ?? 0) >= 6;
 }
 
-const phone = z
+export const phone = z
   .string({ error: ERROR_PHONE })
   .trim()
   .refine(isValidPhone, ERROR_PHONE);

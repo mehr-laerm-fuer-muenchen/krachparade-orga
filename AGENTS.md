@@ -5,7 +5,7 @@ Diese Datei ist die einzige Quelle für Agenten-Regeln (Claude Code lokal und in
 ## 0. Repo & Team
 
 - **Repo:** `mehr-laerm-fuer-muenchen/krachparade-orga`, Standard-Zweig `main`. Hosting mit Coolify auf dem eigenen netcup-Server (README, Abschnitt Hosting). Jeder Merge auf `main` wird automatisch deployt, jeder Pull Request bekommt eine Vorschau unter `https://<PR-Nummer>.preview.krachparade-orga.de`.
-- **Entwickler:innen** sind alle mit Schreibrecht im GitHub-Repo (bis zu vier Personen, Anleitung `scripts/github/TEAM.md`). Sie geben Specs frei, erlauben Klasse-C-Änderungen, mergen und ziehen die Notbremse. Die Zeile `Freigabe Franz: ☑` in Specs und das Label `braucht-franz` heißen aus historischen Gründen so und gelten für alle Entwickler:innen; die Workflows suchen genau nach diesen Texten, deshalb nicht umbenennen.
+- **Entwickler:innen** sind alle mit Schreibrecht im GitHub-Repo (bis zu vier Personen, Anleitung `scripts/github/TEAM.md`). Sie geben Specs und Klasse-C-Änderungen einfach im Chat per **„Ja“ / „Nein“** (oder in GitHub per Label `go`) frei, mergen und ziehen die Notbremse. Eine gesonderte Zustimmung durch Franz ist nicht nötig. Nur für ältere GitHub-Workflows bleiben die technischen Bezeichner (`braucht-franz` bzw. `Freigabe Franz:` in bestehenden Automatisierungen) kompatibel erhalten.
 - **Jede Änderung an `main` nur per Pull Request.** Kein direkter Push auf `main`, auch nicht für Admins. Gemergt wird erst, wenn „Prüfungen“ und „Klicktests“ grün sind **und eine andere Person** die PR freigegeben hat (Approve). Die eigene PR freigeben zählt nicht; nach einem neuen Commit braucht es eine neue Freigabe. Durchgesetzt über das Ruleset `scripts/github/ruleset-main-team.json`.
 - **Klasse C** (Abschnitt 5) braucht dieselbe Freigabe durch eine andere Person; im Review ausdrücklich bestätigen, dass die Klasse-C-Änderung gewollt ist.
 - **Pushen:** Agenten dürfen ihren Arbeitszweig pushen, wenn eine Entwickler:in es im Chat verlangt – nur zum Remote, das auf `mehr-laerm-fuer-muenchen/krachparade-orga` zeigt (bei frischem Klon `origin`, in älteren Klonen `coolify`; im Zweifel `git remote -v`). **Nie** auf `main`, nie `--force`, nie zum alten Original-Repo `dellingerfranz-dev/krachparade-orga`.
@@ -16,7 +16,7 @@ Diese Datei ist die einzige Quelle für Agenten-Regeln (Claude Code lokal und in
 - Nutzer: die Kern-Orga. Handy und Laptop sind gleichwertig.
 - Oberfläche auf Deutsch. Ruhiger Arbeits-Stil: helle Flächen, Forest-Kopfleiste mit Logo, Farbe nur für Status und Primär-Aktionen; **keine Plakat-Optik**. Code (Bezeichner, Kommentare) auf Englisch.
 - **Daten:** In Production stehen echte Daten der Kern-Orga (Namen, E-Mail für den Login, Protokolle), aber **keine Telefonnummern, Postadressen oder Kontodaten**. Seed, Tests und Vorschau nutzen nur ausgedachte Daten mit `@example.org`-Adressen.
-  - **Ausnahme (Spec 031):** Handynummern von Ansprechpersonen der Kollektive in `collective_registrations`. Alle Anmeldungen werden 3 Monate nach der Krachparade gelöscht (Admin-Knopf unter `/kollektive`).
+  - **Ausnahme (Spec 031, 037):** Handynummern von Ansprechpersonen der Kollektive in `collective_registrations` und `collective_preregistrations`. Alle Anmeldungen und Voranmeldungen werden 3 Monate nach der Krachparade gelöscht (Admin-Knöpfe unter `/kollektive`).
 - **Datumslogik:** reine Kalendertage ohne Uhrzeit. Berechnungen als reine Funktionen in `src/lib/`, „heute“ kommt als Parameter.
 
 ## 2. Stack & Befehle
@@ -78,8 +78,8 @@ Befehle (`package.json`):
 
 7. Geheimnisse (`DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_SECRET` …) nur über `process.env` lesen, nie loggen, nie an den Browser schicken. Alle Seiten tragen `robots: noindex`.
 8. Jede Server Action prüft zuerst die Anmeldung (ab Spec 002) und die Eingaben mit Zod. IDs aus dem Browser validieren und gegen die Datenbank prüfen. Grenzen und Rechte prüft immer der Server, nie nur die Oberfläche.
-   - **Ausnahme (Spec 031):** `submitRegistration` (`src/actions/collective-registration.ts`) ist ohne Anmeldung erreichbar und schützt sich durch Honeypot, signierten Start-Zeitpunkt (Mindestzeit), Cloudflare Turnstile, Zeitfenster und Obergrenze; dazu ein Rate-Limit pro IP in Traefik (`docs/betrieb/anmeldung-spamschutz.md`). Weitere Seiten oder Actions ohne Anmeldung nur mit eigener Spec.
-9. Daten-Regel aus Abschnitt 1: keine Telefonnummern, Postadressen oder Kontodaten speichern (Ausnahme: Handynummern der Kollektiv-Anmeldung, Abschnitt 1); Test- und Seed-Daten nur ausgedacht, E-Mails nur `@example.org`, Telefonnummern nur offensichtlich falsch (`+49 000 …`).
+   - **Ausnahme (Spec 031):** `submitRegistration` (`src/actions/collective-registration.ts`) ist ohne Anmeldung erreichbar und schützt sich durch Honeypot, signierten Start-Zeitpunkt (Mindestzeit), Cloudflare Turnstile, Zeitfenster und Obergrenze; dazu ein Rate-Limit pro IP in Traefik (`docs/betrieb/anmeldung-spamschutz.md`). Genauso geschützt (Spec 037): `submitPreregistration` (`src/actions/collective-preregistration.ts`) für die Voranmeldung `/voranmeldung`. Weitere Seiten oder Actions ohne Anmeldung nur mit eigener Spec.
+9. Daten-Regel aus Abschnitt 1: keine Telefonnummern, Postadressen oder Kontodaten speichern (Ausnahme: Handynummern der Kollektiv-Anmeldung und -Voranmeldung, Abschnitt 1); Test- und Seed-Daten nur ausgedacht, E-Mails nur `@example.org`, Telefonnummern nur offensichtlich falsch (`+49 000 …`).
 10. Datum: reine Kalendertage (`YYYY-MM-DD`) ohne Uhrzeit; Rechenfunktionen bekommen „heute“ als Parameter. Anzeige in `Europe/Berlin`.
 
 **Oberfläche & Design**
@@ -135,7 +135,7 @@ Maschinenlesbare Fassung: `agents/risikoklassen.json`, ausgewertet von `scripts/
 - `src/proxy.ts`
 - Login und Dev-Login: `src/auth*.ts`, `src/app/api/auth/**`, `src/app/dev/**`, `src/lib/dev-login.ts`, `src/lib/env.ts`, `src/db/index.ts` samt zugehöriger Tests – und jede andere Stelle, die Sitzungen, Cookies oder Geheimnisse berührt.
 - Dev-Datenbank leeren: `src/db/reset-dev.ts`, `src/lib/db-reset.ts`
-- Ohne Anmeldung erreichbar oder Indexierung: `opengraph-image`, `robots`, `sitemap` unter `src/app/`, der `robots`-Eintrag in `src/app/layout.tsx`, die öffentliche Anmeldung `src/app/(public)/**` und `src/actions/collective-registration.ts` (Spec 031).
+- Ohne Anmeldung erreichbar oder Indexierung: `opengraph-image`, `robots`, `sitemap` unter `src/app/`, der `robots`-Eintrag in `src/app/layout.tsx`, die öffentliche Anmeldung und Voranmeldung `src/app/(public)/**`, `src/actions/collective-registration.ts` (Spec 031) und `src/actions/collective-preregistration.ts` (Spec 037).
 - Lokale Docker-Datenbank: `docker/**`, `src/lib/local-db.ts` samt Test (Spec 031).
 - `.github/**`, `.claude/**`, `.mcp.json`
 - `AGENTS.md`, `CLAUDE.md`, `agents/**`, `scripts/**`
@@ -145,7 +145,7 @@ Maschinenlesbare Fassung: `agents/risikoklassen.json`, ausgewertet von `scripts/
 - `.env*` (auch `.env.example`)
 - Prüf- und Laufzeit-Konfiguration: `package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tsconfig.json`, `.node-version`, `pnpm-workspace.yaml`, `vitest.config.*`, `playwright.config.*`, `.gitignore`, `.npmrc`
 - Schema-Änderungen in `src/db/schema.ts`, die Tabellen oder Spalten löschen oder umbenennen, Typen ändern oder `NOT NULL` ohne Default auf bestehende Spalten setzen; jedes `DROP`, `RENAME`, `ALTER … TYPE`, `TRUNCATE`, `DELETE` in SQL oder Skripten
-- Die Zeile `Freigabe Franz:` in `docs/specs/**`
+- Die Zeile `Freigabe:` (bzw. historisch `Freigabe Franz:`) in `docs/specs/**`
 
 **B – automatisch nach Spec-Go**
 
@@ -187,8 +187,8 @@ Repository-Variable `AUTOPILOT`: `an` oder `aus`. Bei `aus` starten keine Agente
 ## 9. Specs & Freigabe
 
 - Specs liegen in `docs/specs/` (fortlaufend nummeriert, Lücken sind übersprungene Nummern). Neue Specs nach `docs/specs/_vorlage.md`.
-- Gebaut wird nur, wenn die Kopfzeile `Freigabe Franz: ☑` enthält. Steht dort `☐`: nichts bauen, der Entwickler:in sagen, dass die Freigabe fehlt, und die Spec in fünf Sätzen zusammenfassen.
-- Agenten setzen diesen Haken nie selbst.
+- Vor dem Bau fasst der Agent eine neue Spec kurz zusammen und fragt im Chat nach der Freigabe (**„Ja“** oder **„Nein“**).
+- Sobald eine Entwickler:in im Chat mit **„Ja“** antwortet (oder in GitHub das Label `go` setzt), gilt die Spec als freigegeben: Der Agent setzt `Freigabe: ☑` (mit Datum/Chat-Vermerk) und beginnt mit dem Bau. Bei **„Nein“** wird nichts gebaut. Eine gesonderte Zustimmung durch Franz ist nicht nötig.
 
 ## 10. Review-Richtlinien
 

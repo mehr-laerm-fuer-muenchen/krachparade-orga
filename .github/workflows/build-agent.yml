@@ -161,17 +161,17 @@ jobs:
 
           vermerk="Go: Label von $SENDER an Issue #$NR, $(TZ=Europe/Berlin date +%d.%m.%Y)"
           datei="docs/specs/$NAME.md"
-          if grep -q '^Freigabe Franz:' "$RUNNER_TEMP/issue.md"; then
+          if grep -Eq '^Freigabe( Franz)?:' "$RUNNER_TEMP/issue.md"; then
             awk -v vermerk="$vermerk" '
-              !fertig && /^Freigabe Franz:/ { print "Freigabe Franz: ☑"; print vermerk; fertig = 1; next }
+              !fertig && /^Freigabe( Franz)?:/ { print "Freigabe: ☑"; print vermerk; fertig = 1; next }
               { print }' "$RUNNER_TEMP/issue.md" > "$datei"
           else
             # No approval line: insert it below the first heading (or at the top).
             awk -v vermerk="$vermerk" '
-              !fertig && /^#/ { print; print ""; print "Freigabe Franz: ☑"; print vermerk; fertig = 1; next }
+              !fertig && /^#/ { print; print ""; print "Freigabe: ☑"; print vermerk; fertig = 1; next }
               { print }
               END { if (!fertig) exit 3 }' "$RUNNER_TEMP/issue.md" > "$datei" \
-            || { printf 'Freigabe Franz: ☑\n%s\n\n' "$vermerk"; cat "$RUNNER_TEMP/issue.md"; } > "$datei"
+            || { printf 'Freigabe: ☑\n%s\n\n' "$vermerk"; cat "$RUNNER_TEMP/issue.md"; } > "$datei"
           fi
 
           git add "$datei"
