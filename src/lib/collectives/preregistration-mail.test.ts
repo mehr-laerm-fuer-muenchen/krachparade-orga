@@ -23,6 +23,14 @@ describe("preregistrationMail", () => {
     expect(mail.subject).toBe("Eure Voranmeldung zur Krachparade 08.05.2027: Testkollektiv Vorlauf");
   });
 
+  it("asks not to reply and points to the orga mailbox", () => {
+    const mail = preregistrationMail(PERSON, "2027-05-08", NO_EVENT);
+    const line = "Bitte antwortet nicht auf diese Mail. Bei Fragen schreibt an mehr.laerm.fuer.muenchen@gmail.com";
+    expect(mail.text).toContain(line);
+    expect(mail.text).not.toContain(`${line}.`);
+    expect(mail.html).toContain("Bitte antwortet nicht auf diese Mail. Bei Fragen schreibt an <a href=");
+  });
+
   it("uses the general invitation without a maintained date or place", () => {
     const mail = preregistrationMail(PERSON, "2027-05-08", NO_EVENT);
     expect(mail.text).toContain("Hallo Robin,");

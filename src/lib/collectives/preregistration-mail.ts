@@ -81,7 +81,7 @@ export function preregistrationMail(
   const intro = `danke für eure Voranmeldung von ${name} zur Krachparade am ${day}! Sie ist bei uns angekommen.`;
   const nonBinding =
     "Die Voranmeldung ist unverbindlich. Die verbindliche Anmeldung mit allen Angaben zu eurem Wagen folgt später – wir melden uns rechtzeitig bei euch.";
-  const questions = `Fragen? Antwortet einfach auf diese Mail oder schreibt an ${ORGA_EMAIL}`;
+  const questions = `Bitte antwortet nicht auf diese Mail. Bei Fragen schreibt an ${ORGA_EMAIL}`;
 
   const text = [
     `Hallo ${firstName},`,
@@ -142,7 +142,7 @@ ${invitation}
 </td></tr>
 </table>
 ${paragraph(escapeHtml(nonBinding))}
-${paragraph(`Fragen? Antwortet einfach auf diese Mail oder schreibt an <a href="mailto:${escapeHtml(ORGA_EMAIL)}" style="color:${COLORS.header};">${escapeHtml(ORGA_EMAIL)}</a>`)}
+${paragraph(`Bitte antwortet nicht auf diese Mail. Bei Fragen schreibt an <a href="mailto:${escapeHtml(ORGA_EMAIL)}" style="color:${COLORS.header};">${escapeHtml(ORGA_EMAIL)}</a>`)}
 <p style="margin:0;font-size:16px;line-height:1.5;color:${COLORS.text};">Eure Krachparade-Orga<br>Mehr Lärm für München</p>
 </td></tr>
 </table>
