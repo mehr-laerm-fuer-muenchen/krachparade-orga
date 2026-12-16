@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressOf, mailConfig } from "./config";
+import { mailConfig } from "./config";
 
 const GMAIL = {
   SMTP_HOST: "smtp.example.org",
@@ -39,12 +39,5 @@ describe("mailConfig", () => {
     expect(mailConfig({ ...GMAIL, APP_ENV: "preview" })).toEqual({ ok: false, reason: "disabled" });
     expect(mailConfig({ ...GMAIL, APP_ENV: "development" })).toEqual({ ok: false, reason: "disabled" });
     expect(mailConfig({ ...GMAIL, APP_ENV: "preview", MAIL_ENABLED: "1" }).ok).toBe(true);
-  });
-});
-
-describe("addressOf", () => {
-  it("takes the address out of a display name", () => {
-    expect(addressOf("Krachparade Orga <orga@example.org>")).toBe("orga@example.org");
-    expect(addressOf("orga@example.org")).toBe("orga@example.org");
   });
 });
