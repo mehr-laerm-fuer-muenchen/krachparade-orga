@@ -10,16 +10,16 @@ Dieses Repo (`mehr-laerm-fuer-muenchen/krachparade-orga`) ist das Haupt-Repo; es
 
 Versionen aus `package.json` bzw. `.node-version`:
 
-- Next.js 16.4.5 (App Router, Server Components, Server Actions)
-- React 19.3.0
+- Next.js 16.5.1 (App Router, Server Components, Server Actions)
+- React 19.3.1
 - TypeScript 5 mit `strict`
 - Tailwind CSS 4
 - Drizzle ORM 0.45 mit Neon Postgres über `drizzle-orm/neon-http` (`@neondatabase/serverless` 1.2)
 - Auth.js (`next-auth` 5.0.0-beta.32) mit Google-Login und Dev-Login
 - Zod 4
-- Vitest 5 (Tests), Playwright 1.64 (Klicktests)
-- pnpm 12.6.0
-- Node 24.21.0 (`.node-version`)
+- Vitest 5 (Tests), Playwright 1.66 (Klicktests)
+- pnpm 12.29.0
+- Node 24.24.0 (`.node-version`)
 
 ## Hosting
 
