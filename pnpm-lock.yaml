@@ -174,10 +174,10 @@ importers:
     dependencies:
       '@neondatabase/serverless':
         specifier: ^1.2.0
-        version: 1.2.0
+        version: 1.2.2
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@neondatabase/serverless@1.2.0)
+        version: 0.45.4(@neondatabase/serverless@1.2.2)
       next:
         specifier: 16.4.5
         version: 16.4.5(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.64.0)(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -1011,8 +1011,8 @@ packages:
     resolution: {integrity: sha512-D/kx9Q78zPiovMRrfvJatKQhVMx0LMJqy80yhLkPkzC8usdtlU5Zm2xzIyGb9HO8F8kMYj2xCf+fSBIi/34Amw==}
     engines: {node: '>=20.19.0'}
 
-  '@neondatabase/serverless@1.2.0':
-    resolution: {integrity: sha512-tnaqgixUengZQNd9ZrS3ytQfamJzLKY8QxgqWQTNHHtB+KrFQWk77JTbbpg4RD+J3qE4eO2lVytvGDX5Kj6FdQ==}
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
     engines: {node: '>=19.0.0'}
 
   '@next/env@16.4.5':
@@ -3786,7 +3786,7 @@ snapshots:
 
   '@neon/sdk@7.14.0': {}
 
-  '@neondatabase/serverless@1.2.0': {}
+  '@neondatabase/serverless@1.2.2': {}
 
   '@next/env@16.4.5': {}
 
@@ -4420,9 +4420,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@neondatabase/serverless@1.2.0):
+  drizzle-orm@0.45.4(@neondatabase/serverless@1.2.2):
     optionalDependencies:
-      '@neondatabase/serverless': 1.2.0
+      '@neondatabase/serverless': 1.2.2
 
   dunder-proto@1.0.1:
     dependencies:
