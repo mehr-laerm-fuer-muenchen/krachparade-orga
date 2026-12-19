@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { DateInput } from "@/components/date-input";
 import {
   deleteMeeting,
   deleteTopic,
@@ -163,13 +164,12 @@ function MeetingHead({
       <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-date`}>Datum</label>
-          <input
+          <DateInput
             id={`${id}-date`}
-            type="date"
             required
             defaultValue={meeting.date}
-            onBlur={(event) => {
-              if (event.target.value) saveField("date", event.target.value, meeting.date);
+            onBlur={(value) => {
+              if (value) saveField("date", value, meeting.date);
             }}
             className={INPUT}
           />

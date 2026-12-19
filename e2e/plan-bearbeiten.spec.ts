@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { dateInputText, parseGermanDate } from "../src/lib/german-date";
 
 // Spec 008: editing the plan. Works only with its own elements, named
 // "E2E … ‹run›" and unique per run; elements of the seed are never changed
@@ -251,8 +252,8 @@ test.describe("Plan bearbeiten", () => {
     await panel.getByRole("group", { name: "Fest" }).getByRole("button", { name: "Festes Datum" }).click();
     const fixed = panel.getByLabel("Festes Datum", { exact: true });
     await expect(fixed).toBeVisible();
-    const fixedDate = await fixed.inputValue();
-    await fixed.fill(addDays(fixedDate, 3));
+    const fixedDate = parseGermanDate(await fixed.inputValue())!;
+    await fixed.fill(dateInputText(addDays(fixedDate, 3)));
     await expect(panel.getByTestId("detail-reason")).toHaveText(/der feste Termin ist zu spät$/);
     await expect(panel.getByTestId("detail-window-pill")).toHaveText("festes Datum");
     await placement.getByRole("button", { name: "So spät wie möglich" }).click();

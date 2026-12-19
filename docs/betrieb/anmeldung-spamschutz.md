@@ -1,6 +1,6 @@
 # Spamschutz der öffentlichen Anmeldung (`/anmeldung`) und Voranmeldung (`/voranmeldung`)
 
-Seit Spec 037 gibt es ein zweites öffentliches Formular: die Voranmeldung unter `/voranmeldung`. Sie hat **dieselben Schichten** wie die Anmeldung (Honeypot, signierter Start-Zeitpunkt, Turnstile, Zeitfenster, Duplikat-Check, Obergrenze) und nutzt dieselben Turnstile-Schlüssel. Nur das Rate-Limit in Traefik muss für sie eigens eingetragen werden (Abschnitt 2, Schritt 3b).
+Seit Spec 037 gibt es ein zweites öffentliches Formular: die Voranmeldung unter `/voranmeldung`. Sie hat **dieselben Schichten** wie die Anmeldung (Honeypot, signierter Start-Zeitpunkt, Turnstile, Zeitfenster, Duplikat-Check, Obergrenze) und nutzt dieselben Turnstile-Schlüssel. Das Rate-Limit in Traefik deckt beide Formulare ab (Abschnitt 2).
 
 Das Formular unter `/anmeldung` ist ohne Login erreichbar und verschickt Bestätigungs-Mails von unserer Domain. Damit niemand es per Skript füllen kann (bis zu 300 Plätze, Spam-Mails an fremde Adressen), gibt es mehrere Schichten:
 
@@ -9,7 +9,7 @@ Das Formular unter `/anmeldung` ist ohne Login erreichbar und verschickt Bestät
 | Honeypot | App | einfache Bots, die jedes Feld ausfüllen |
 | Signierter Start-Zeitpunkt | App (`src/lib/collectives/form-token.ts`) | Skripte, die schneller als 20 s absenden; die Uhr im Browser zählt nicht mehr |
 | Cloudflare Turnstile | App (`src/lib/collectives/turnstile.ts`) | automatisierte Browser und Skripte ohne Mensch |
-| Rate-Limit pro IP | Traefik (Coolify-Labels, unten) | viele Anmeldungen von einer Adresse in kurzer Zeit |
+| Rate-Limit pro IP | Traefik (dynamische Konfiguration in Coolify, unten) | viele Anmeldungen von einer Adresse in kurzer Zeit |
 | Zeitfenster, Duplikat-Check, Obergrenze | App | alles, was trotzdem durchkommt |
 
 ## 1. Turnstile einrichten (einmalig, vor dem Merge)
@@ -30,49 +30,61 @@ Den Start-Zeitpunkt signiert die App mit `AUTH_SECRET`. Dafür ist kein weiterer
 
 ## 2. Rate-Limit in Traefik (Coolify)
 
-Begrenzt **nur das Absenden** (POST auf `/anmeldung`) auf 5 Anfragen pro Minute und IP. Seitenaufrufe bleiben unbegrenzt. Wird die Grenze überschritten, antwortet Traefik mit `429`, und das Formular zeigt „Das hat nicht geklappt. Bitte noch einmal versuchen.“
+Begrenzt **nur das Absenden** (POST auf `/anmeldung` und `/voranmeldung`) auf 5 Anfragen pro Minute und IP, mit eigenem Zähler je Formular. Seitenaufrufe bleiben unbegrenzt. Wird die Grenze überschritten, antwortet Traefik mit `429`, und das Formular zeigt „Das hat nicht geklappt. Bitte noch einmal versuchen.“
 
-1. Coolify → App (Production) → **Configuration** → **General** → Abschnitt **Container Labels**. Steht dort „Readonly labels“, das kurz ausschalten.
-2. In den vorhandenen Labels den Namen des Traefik-Service suchen, zum Beispiel:
+**Nicht als Container-Labels eintragen.** Mit „Label management: Managed manually“ bekommen auch die PR-Vorschauen dieselben Labels. Dann definieren zwei Container dieselben Router, Traefik verwirft sie („defined multiple times“) und das Rate-Limit ist aus. Im schlimmsten Fall landen echte Anmeldungen in einer Vorschau. Deshalb liegt das Rate-Limit in einer eigenen Datei beim Proxy, die nur für Production gilt.
+
+1. **Labels zurück auf Coolify:** Coolify → App (Production) → **Configuration** → **General** → **Container Labels** → „Label management“ auf **Managed by Coolify**. Waren schon eigene Zeilen `anmeldung-…`/`voranmeldung-…` eingetragen, „Reset To Defaults“ drücken. Speichern und **Redeploy**.
+2. **Service-Name ablesen:** In denselben Labels die Zeile
    ```
-   traefik.http.services.https-0-3n9cq20oj7dfxlmncxqccvvc.loadbalancer.server.port=3000
+   traefik.http.services.https-0-<ID>.loadbalancer.server.port=3000
    ```
-   Der Teil zwischen `services.` und `.loadbalancer` (hier `https-0-3n9cq20oj7dfxlmncxqccvvc`) ist der Service-Name. Ebenso nachsehen, wie der Cert-Resolver heißt (meist `letsencrypt`) und wie der HTTPS-Entrypoint heißt (meist `https`).
-3. Diese Zeilen **unten anhängen**. `<SERVICE>` durch den Service-Namen aus Schritt 2 ersetzen:
+   suchen. Der Teil zwischen `services.` und `.loadbalancer` ist der Service-Name, z. B. `https-0-3n9cq20oj7dfxlmncxqccvvc`. Er bleibt gleich, solange die App nicht neu angelegt wird.
+3. **Datei anlegen:** Coolify → **Servers** → Server → **Proxy** → **Dynamic Configurations** → **Add**. Name `ratelimit.yaml`, Inhalt unten. `<SERVICE>` zweimal durch den Service-Namen ersetzen, das `@docker` dahinter bleibt stehen. Speichern. Traefik liest die Datei sofort, ein Redeploy ist nicht nötig.
+   ```yaml
+   http:
+     middlewares:
+       anmeldung-ratelimit:
+         rateLimit:
+           average: 5
+           period: 1m
+           burst: 5
+       voranmeldung-ratelimit:
+         rateLimit:
+           average: 5
+           period: 1m
+           burst: 5
+     routers:
+       anmeldung-post:
+         rule: "Host(`krachparade-orga.de`) && Path(`/anmeldung`) && Method(`POST`)"
+         entryPoints:
+           - https
+         priority: 1000
+         middlewares:
+           - anmeldung-ratelimit
+         service: <SERVICE>@docker
+         tls:
+           certResolver: letsencrypt
+       voranmeldung-post:
+         rule: "Host(`krachparade-orga.de`) && Path(`/voranmeldung`) && Method(`POST`)"
+         entryPoints:
+           - https
+         priority: 1000
+         middlewares:
+           - voranmeldung-ratelimit
+         service: <SERVICE>@docker
+         tls:
+           certResolver: letsencrypt
    ```
-   traefik.http.middlewares.anmeldung-ratelimit.ratelimit.average=5
-   traefik.http.middlewares.anmeldung-ratelimit.ratelimit.period=1m
-   traefik.http.middlewares.anmeldung-ratelimit.ratelimit.burst=5
-   traefik.http.routers.anmeldung-post.rule=Host(`krachparade-orga.de`) && Path(`/anmeldung`) && Method(`POST`)
-   traefik.http.routers.anmeldung-post.entrypoints=https
-   traefik.http.routers.anmeldung-post.priority=1000
-   traefik.http.routers.anmeldung-post.tls=true
-   traefik.http.routers.anmeldung-post.tls.certresolver=letsencrypt
-   traefik.http.routers.anmeldung-post.middlewares=anmeldung-ratelimit
-   traefik.http.routers.anmeldung-post.service=<SERVICE>
-   ```
-3b. **Voranmeldung (Spec 037):** dieselben Zeilen noch einmal für `/voranmeldung`, mit eigener Middleware und eigenem Router. So hat jedes Formular seinen eigenen Zähler. `<SERVICE>` wie oben ersetzen:
-   ```
-   traefik.http.middlewares.voranmeldung-ratelimit.ratelimit.average=5
-   traefik.http.middlewares.voranmeldung-ratelimit.ratelimit.period=1m
-   traefik.http.middlewares.voranmeldung-ratelimit.ratelimit.burst=5
-   traefik.http.routers.voranmeldung-post.rule=Host(`krachparade-orga.de`) && Path(`/voranmeldung`) && Method(`POST`)
-   traefik.http.routers.voranmeldung-post.entrypoints=https
-   traefik.http.routers.voranmeldung-post.priority=1000
-   traefik.http.routers.voranmeldung-post.tls=true
-   traefik.http.routers.voranmeldung-post.tls.certresolver=letsencrypt
-   traefik.http.routers.voranmeldung-post.middlewares=voranmeldung-ratelimit
-   traefik.http.routers.voranmeldung-post.service=<SERVICE>
-   ```
-4. Speichern und **Redeploy**. Labels greifen erst mit einem neuen Container.
-5. Prüfen (Git Bash). Die ersten 5 Antworten sind etwas anderes als `429`, danach kommt `429`:
+   `@docker` sagt Traefik, dass der Service aus den Container-Labels kommt. Ohne das sucht Traefik ihn in der Datei und findet ihn nicht.
+4. **Prüfen** (Git Bash). Die ersten 5 Antworten sind etwas anderes als `429` (meist `405`, weil das POST leer ist), danach kommt `429`:
    ```bash
    for i in $(seq 1 8); do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://krachparade-orga.de/anmeldung; done
    for i in $(seq 1 8); do curl -s -o /dev/null -w "%{http_code}\n" -X POST https://krachparade-orga.de/voranmeldung; done
    ```
-   Kommt nie `429`, passt die Router-Zeile nicht. Dann in Coolify die Proxy-Logs ansehen (Servers → Proxy → Logs).
+   Kommt nie `429`, in Coolify die Proxy-Logs ansehen (Servers → Proxy → Logs) und nach `ratelimit` oder `anmeldung` suchen. Typisch ist „service … does not exist“: dann stimmt der Service-Name nicht oder `@docker` fehlt.
 
 Hinweise:
-- Coolify kann beim Ändern von Domain oder Ports die Labels neu erzeugen. Danach prüfen, ob die Zeilen oben noch da sind.
-- Traefik sieht die echte IP der Besucher:innen direkt, weil kein CDN davor ist. Kommt später ein CDN oder ein Proxy davor, muss das Rate-Limit auf dessen Header umgestellt werden (`ratelimit.sourcecriterion.ipstrategy`).
-- Die Vorschauen bekommen kein Rate-Limit.
+- Wird die App in Coolify neu angelegt, ändert sich die ID im Service-Namen. Dann Schritt 2 und 3 wiederholen.
+- Die Vorschauen bekommen kein Rate-Limit. Ihre Router heißen anders und haben andere Hosts.
+- Traefik sieht die echte IP der Besucher:innen direkt, weil kein CDN davor ist. Kommt später ein CDN oder ein Proxy davor (z. B. Cloudflare mit oranger Wolke), muss das Rate-Limit auf dessen Header umgestellt werden: unter `rateLimit` zusätzlich `sourceCriterion: { requestHeaderName: CF-Connecting-IP }`.

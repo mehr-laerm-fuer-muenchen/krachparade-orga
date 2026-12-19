@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { DateInput } from "@/components/date-input";
 import {
   inviteMember,
   setMemberActive,
@@ -40,10 +41,9 @@ export function DDayForm({ dDay, canEdit }: { dDay: string; canEdit: boolean }) 
         Datum der Krachparade
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <DateInput
           id="dDay"
           name="dDay"
-          type="date"
           required
           defaultValue={dDay}
           disabled={!canEdit}

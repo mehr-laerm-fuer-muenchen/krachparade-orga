@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dateInputText } from "../src/lib/german-date";
 
 // Spec 025: time windows and placements in the panel and the sheet. Works only
 // with its own elements "E2E … ‹run›" (unique per run), never with the seed;
@@ -213,7 +214,7 @@ test.describe("Zeitfenster", () => {
     await expect(panel.getByTestId("fixed-date-line")).toHaveText(`Start ${weekdayDate(addDays(D_DAY, -20))}`);
     await expect(panel.getByTestId("detail-window-pill")).toHaveText(/^fest · 20\sT vorher$/);
     await variants.getByRole("button", { name: "Festes Datum" }).click();
-    await expect(panel.getByLabel("Festes Datum", { exact: true })).toHaveValue(addDays(D_DAY, -20));
+    await expect(panel.getByLabel("Festes Datum", { exact: true })).toHaveValue(dateInputText(addDays(D_DAY, -20)));
     await expect(panel.getByTestId("detail-window-pill")).toHaveText("festes Datum");
     await panel.getByRole("button", { name: "Details schließen" }).click();
 
@@ -255,7 +256,7 @@ test.describe("Zeitfenster", () => {
 
     // A's fixed date today, so the week list shows it right at the top (saved without leaving the field).
     panel = await openInGantt(page, a);
-    await panel.getByLabel("Festes Datum", { exact: true }).fill(today);
+    await panel.getByLabel("Festes Datum", { exact: true }).fill(dateInputText(today));
     await expect(panel.getByTestId("detail-start")).toHaveText(weekdayDate(today));
 
     // Phone: open A from the week list; the sheet shows placement and window.

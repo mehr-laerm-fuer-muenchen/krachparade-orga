@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type KeyboardEvent } from "react";
+import { DateInput } from "@/components/date-input";
 import { groupDepartmentOptions } from "@/lib/department-groups";
 import { ITEM_KIND_LABELS, ITEM_KINDS, type ItemKind } from "@/lib/protocol-rules";
 import { OwnerPicker } from "./owner-picker";
@@ -82,13 +83,7 @@ export function ItemExtraFields({
           <OwnerPicker people={people} value={owner} onChange={onOwnerChange} />
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-due`}>Bis wann</label>
-            <input
-              id={`${id}-due`}
-              type="date"
-              value={dueDate}
-              onChange={(event) => onDueDateChange(event.target.value)}
-              className={INPUT}
-            />
+            <DateInput id={`${id}-due`} value={dueDate} onChange={onDueDateChange} className={INPUT} />
           </div>
         </>
       ) : null}

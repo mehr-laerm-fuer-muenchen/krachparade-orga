@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { DateInput } from "@/components/date-input";
 import {
   deleteAllPreregistrations,
   deleteAllRegistrations,
@@ -116,21 +117,11 @@ export function RegistrationWindowForm({
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Offen ab</span>
-          <input
-            type="date"
-            value={opens}
-            onChange={(event) => setOpens(event.target.value)}
-            className={INPUT}
-          />
+          <DateInput value={opens} onChange={setOpens} className={INPUT} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Offen bis</span>
-          <input
-            type="date"
-            value={closes}
-            onChange={(event) => setCloses(event.target.value)}
-            className={INPUT}
-          />
+          <DateInput value={closes} onChange={setCloses} className={INPUT} />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -284,7 +275,7 @@ export function PreregistrationLocationForm({
       <div className="grid gap-3 desk:grid-cols-[auto_auto_1fr]">
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Datum</span>
-          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={INPUT} />
+          <DateInput value={date} onChange={setDate} className={INPUT} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Uhrzeit</span>
