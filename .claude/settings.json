@@ -51,7 +51,8 @@
       "Bash(lsof -i :3100)",
       "Edit(/src/**)",
       "Edit(/e2e/**)",
-      "Edit(/docs/specs/**)"
+      "Edit(/docs/specs/**)",
+      "Bash(gh pr create --repo mehr-laerm-fuer-muenchen/krachparade-orga)"
     ],
     "ask": [
       "Edit(/.claude/**)",
@@ -95,7 +96,8 @@
       "Bash(pnpm db:seed)",
       "Bash(pnpm db:reset:dev)",
       "Bash(pnpm db:push)",
-      "Bash(git switch:*)"
+      "Bash(git switch:*)",
+      "Bash(git push:*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -105,10 +107,16 @@
       "Read(~/.config/**)",
       "Edit(./.env)",
       "Edit(./.env.*)",
-      "Bash(git push:*)",
       "Bash(git push --force:*)",
+      "Bash(git push)",
+      "Bash(git push *main*)",
+      "Bash(git push * HEAD)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)",
+      "Bash(git push * +*)",
+      "Bash(gh pr merge:*)",
       "Bash(git reset --hard:*)",
-      "Bash(git rebase:*)",
       "Bash(git clean:*)",
       "Bash(rm -rf:*)",
       "Bash(rm -r:*)",
@@ -133,7 +141,8 @@
       "Bash(sed --in-place*)",
       "Bash(perl -i*)",
       "Bash(perl -pi*)",
-      "Bash(perl -p -i*)"
+      "Bash(perl -p -i*)",
+      "Bash(git rebase:*)"
     ]
   }
 }
