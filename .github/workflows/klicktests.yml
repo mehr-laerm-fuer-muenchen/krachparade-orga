@@ -23,15 +23,49 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     # All runs share the Neon branch `dev`: never two
-    # runs at once.
+    # runs at once. queue: max lets several PRs wait; by default a new
+    # waiting run cancels the previous one.
     concurrency:
       group: dev-datenbank
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Code am Commit des PRs holen
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # Full history: the next step compares with the base branch.
+          fetch-depth: 0
+
+      # Short run only if nothing but package files changed and package.json
+      # differs at most in devDependencies and packageManager. Everything
+      # else (code, Node version, app packages such as Next.js) runs all tests.
+      - name: Kurzlauf oder alle Klicktests?
+        id: umfang
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          base=$(git merge-base "$BASE_SHA" HEAD)
+          changed=$(git diff --name-only --no-renames "$base" HEAD)
+          other=$(grep -vxE 'package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml' <<< "$changed" || true)
+          app_part() { git show "$1:package.json" | jq -S 'del(.devDependencies, .packageManager)'; }
+          before=$(app_part "$base")
+          after=$(app_part HEAD)
+          specs=""
+          if [ -n "$changed" ] && [ -z "$other" ] && [ "$before" = "$after" ]; then
+            for name in login fundament startseite rahmen plan protokoll kollektiv-voranmeldung datenschutz security-header; do
+              if [ ! -f "e2e/$name.spec.ts" ]; then
+                echo "::error::e2e/$name.spec.ts fehlt. Liste für den Kurzlauf in klicktests.yml anpassen."
+                exit 1
+              fi
+              specs="$specs e2e/$name.spec.ts"
+            done
+            echo "Kurzlauf: nur Paketdateien geändert." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Alle Klicktests." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
 
       - name: pnpm einrichten
         uses: pnpm/action-setup@v6
@@ -118,7 +152,9 @@ jobs:
       - name: Klicktests gegen die selbst gebaute App
         env:
           BASE_URL: http://localhost:3100
-        run: pnpm e2e
+          # Empty = all tests. Unquoted on purpose: one argument per file.
+          SPECS: ${{ steps.umfang.outputs.specs }}
+        run: pnpm e2e $SPECS
 
       - name: Selbst gebaute App beenden
         if: always()
