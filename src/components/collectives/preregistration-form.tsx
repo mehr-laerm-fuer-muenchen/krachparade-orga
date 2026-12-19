@@ -250,7 +250,7 @@ export function PreregistrationForm({
         >
           Wir sind einverstanden, dass die Orga der Krachparade diese Angaben zur Planung der Krachparade 2027
           speichert. Alle Angaben, auch die Handynummer, löschen wir drei Monate nach der Krachparade (am{" "}
-          {retentionEndLabel}). Eine Bestätigung mit der Einladung zum Location-Treffen schicken wir per E-Mail.
+          {retentionEndLabel}). Eine Bestätigung mit der Einladung zum Vortreffen schicken wir per E-Mail.
         </Confirm>
         <p className="text-sm">
           Mehr dazu in unserer{" "}

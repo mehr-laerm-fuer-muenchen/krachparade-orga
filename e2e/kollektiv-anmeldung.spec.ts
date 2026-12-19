@@ -149,9 +149,17 @@ test.describe("Kollektiv-Anmeldung", () => {
     try {
       await setWindow(page, berlinDay(-1), berlinDay(7));
 
+      // Spec 038: the public start page links to the open form.
+      await guest.page.goto("/");
+      const startBox = guest.page.getByRole("region", { name: "Anmeldung für Kollektive", exact: true });
+      await expect(startBox).toContainText(`Offen bis ${berlinDay(7).split("-").reverse().join(".")}.`);
+      await expect(guest.page.getByRole("link", { name: "Login für die Orga" })).toBeVisible();
+      await expectNoHorizontalScroll(guest.page);
+      await startBox.getByRole("link", { name: "Zur Anmeldung" }).click();
+      await expect(guest.page).toHaveURL(/\/anmeldung$/);
+
       // The form must have been open long enough (20 s). The server signs the
       // start time, so the test really waits before sending (see below).
-      await guest.page.goto("/anmeldung");
       const loadedAt = Date.now();
       await expect(guest.page.getByRole("heading", { level: 1, name: /Finale Anmeldung Krachparade/ })).toBeVisible();
       await expectNoHorizontalScroll(guest.page);
@@ -258,7 +266,8 @@ test.describe("Kollektiv-Anmeldung", () => {
     }
   });
 
-  test("geschlossene Anmeldung zeigt nur einen Hinweis", async ({ page }) => {
+  test("geschlossene Anmeldung zeigt nur einen Hinweis", async ({ page, browser }) => {
+    const guest = await visitor(browser, page);
     await devLogin(page, "Kim Brenner");
     await openRegistrations(page);
     const windowForm = page.getByRole("form", { name: "Zeitfenster der Anmeldung" });
@@ -269,8 +278,14 @@ test.describe("Kollektiv-Anmeldung", () => {
       await page.goto("/anmeldung");
       await expect(page.getByText(/Die Anmeldung ist geschlossen\./)).toBeVisible();
       await expect(page.getByRole("button", { name: "Verbindlich anmelden" })).toHaveCount(0);
+
+      // Spec 038: no link on the start page (goto waits for the whole stream).
+      await guest.page.goto("/");
+      await expect(guest.page.getByRole("heading", { level: 2, name: "Wofür die App da ist" })).toBeVisible();
+      await expect(guest.page.getByRole("link", { name: "Zur Anmeldung" })).toHaveCount(0);
     } finally {
       await setWindow(page, formerOpens, formerCloses);
+      await guest.context.close();
     }
   });
 });
