@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
-import { addressOf, mailConfig } from "./config";
+import { ORGA_EMAIL } from "@/lib/collectives/options";
+import { mailConfig } from "./config";
 
 // Spec 032: sends one mail (plain text, spec 037: optionally with HTML) over SMTP (Gmail in production, Mailpit
 // locally). Server only. Logs only error names, never addresses, contents or
@@ -43,7 +44,8 @@ export async function sendMail(mail: OutgoingMail): Promise<boolean> {
     });
     await transport.sendMail({
       from: config.from,
-      replyTo: addressOf(config.from),
+      // Replies go to the orga mailbox; the sending domain receives no mail.
+      replyTo: ORGA_EMAIL,
       to: mail.to,
       cc: mail.cc ?? undefined,
       subject: mail.subject,

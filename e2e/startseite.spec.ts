@@ -26,7 +26,8 @@ test.describe("Startseite", () => {
 
   test("Anmelden führt zu /login", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Anmelden", exact: true }).click();
+    // The label changes while a public form is open (spec 038).
+    await page.getByRole("link", { name: /^(Anmelden|Login für die Orga)$/ }).click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Mit Google anmelden" })).toBeVisible();
   });

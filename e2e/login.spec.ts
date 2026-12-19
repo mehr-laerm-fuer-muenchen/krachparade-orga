@@ -65,7 +65,7 @@ test.describe("Login", () => {
     await expect(page).toHaveURL(/\/login$/);
     // Signed out, "/" is the public start page again (spec 036).
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Anmelden", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^(Anmelden|Login für die Orga)$/ })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 });

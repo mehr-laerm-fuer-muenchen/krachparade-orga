@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/placeholder";
 import { getRecentPreregistrationSummary } from "@/db/collectives";
 import { THANKS_VISIBLE_MINUTES } from "@/lib/collectives/limits";
 import { ORGA_EMAIL } from "@/lib/collectives/options";
+import { ATTENDANCE_REQUIRED } from "@/lib/collectives/preregistration-mail";
 
 export const metadata: Metadata = {
   title: "Danke – Voranmeldung Krachparade 2027",
@@ -25,7 +26,10 @@ export default function PreregistrationThanksPage({ searchParams }: PageProps<"/
       <div className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4">
         <p>
           Ihr bekommt gleich eine Bestätigung per E-Mail an die angegebene Adresse – mit der Einladung zu unserem
-          Kennenlern- und Location-Treffen. Schaut auch im Spam-Ordner nach.
+          Vortreffen. Schaut auch im Spam-Ordner nach.
+        </p>
+        <p>
+          <strong>{ATTENDANCE_REQUIRED}</strong>
         </p>
         <p>
           Die Voranmeldung ist <strong>unverbindlich</strong>. Die verbindliche Anmeldung mit allen Angaben zu eurem
