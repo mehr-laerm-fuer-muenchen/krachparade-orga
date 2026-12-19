@@ -186,9 +186,17 @@ test.describe("Kollektiv-Voranmeldung", () => {
       await setWindow(page, berlinDay(0), berlinDay(7));
       await setLocation(page, berlinDay(30), "19:00 Uhr", "E2E Location");
 
+      // Spec 038: the public start page links to the open form.
+      await guest.page.goto("/");
+      const startBox = guest.page.getByRole("region", { name: "Voranmeldung für Kollektive", exact: true });
+      await expect(startBox).toContainText(`Offen bis ${berlinDay(7).split("-").reverse().join(".")}.`);
+      await expect(guest.page.getByRole("link", { name: "Login für die Orga" })).toBeVisible();
+      await expectNoHorizontalScroll(guest.page);
+      await startBox.getByRole("link", { name: "Zur Voranmeldung" }).click();
+      await expect(guest.page).toHaveURL(/\/voranmeldung$/);
+
       // The server signs the start time, so the minimum fill time cannot be
       // skipped with page.clock; the test really waits before sending.
-      await guest.page.goto("/voranmeldung");
       const loadedAt = Date.now();
       await expect(guest.page.getByRole("heading", { level: 1, name: /Voranmeldung Krachparade/ })).toBeVisible();
       await expect(guest.page.getByText(/Voranmeldung offen bis/)).toBeVisible();
@@ -218,6 +226,7 @@ test.describe("Kollektiv-Voranmeldung", () => {
       ).toBeVisible();
       await expect(guest.page.getByRole("heading", { level: 2, name })).toBeVisible();
       await expect(guest.page.getByText(/Spam-Ordner/)).toBeVisible();
+      await expect(guest.page.getByText(/Teilnahme am Vortreffen ist Voraussetzung/)).toBeVisible();
       await expect(guest.page.getByText(EMAIL)).toHaveCount(0);
       await expect(guest.page.getByText(PHONE)).toHaveCount(0);
       await expectNoHorizontalScroll(guest.page);
@@ -269,17 +278,24 @@ test.describe("Kollektiv-Voranmeldung", () => {
     }
   });
 
-  test("geschlossene Voranmeldung zeigt nur einen Hinweis", async ({ page }) => {
+  test("geschlossene Voranmeldung zeigt nur einen Hinweis", async ({ page, browser }) => {
     await devLogin(page, "Kim Brenner");
     const former = await readFormer(page);
+    const guest = await visitor(browser, page);
     try {
       await setWindow(page, "", "");
       await page.goto("/voranmeldung");
       await expect(page.getByText(/Die Voranmeldung ist geschlossen\./)).toBeVisible();
       await expect(page.getByRole("button", { name: "Unverbindlich voranmelden" })).toHaveCount(0);
       await expectNoHorizontalScroll(page);
+
+      // Spec 038: no link on the start page (goto waits for the whole stream).
+      await guest.page.goto("/");
+      await expect(guest.page.getByRole("heading", { level: 2, name: "Wofür die App da ist" })).toBeVisible();
+      await expect(guest.page.getByRole("link", { name: "Zur Voranmeldung" })).toHaveCount(0);
     } finally {
       await setWindow(page, former.opens, former.closes);
+      await guest.context.close();
     }
   });
 });

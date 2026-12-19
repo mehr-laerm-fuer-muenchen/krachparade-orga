@@ -1,12 +1,88 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
+import { cache, Suspense } from "react";
+import { getCurrentEdition } from "@/db/editions";
+import { openForms, type OpenForm } from "@/lib/collectives/open-forms";
+import { turnstileEnvFromProcess, turnstileMode } from "@/lib/collectives/turnstile";
+import { formatGermanDate, todayInBerlin } from "@/lib/dday";
 
 export const metadata: Metadata = {
   title: "Krachparade Orga – Planungs-App der Krachparade",
 };
 
 const LINK = "flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4";
+
+const BUTTON =
+  "flex min-h-11 w-full items-center justify-center rounded-lg px-4 py-2.5 text-base font-medium hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent desk:w-auto desk:self-start";
+const PRIMARY = `${BUTTON} bg-primary text-on-primary`;
+const SECONDARY = `${BUTTON} border border-line bg-surface`;
+
+/**
+ * Public forms that are open today (spec 038), checked on every request.
+ * Empty if the forms would refuse visitors anyway (Turnstile keys missing) or
+ * the database is down: the start page itself must always load.
+ */
+const loadOpenForms = cache(async (): Promise<{ dDay: string; forms: OpenForm[] }> => {
+  await connection();
+  const none = { dDay: "", forms: [] };
+  if (turnstileMode(turnstileEnvFromProcess()).mode === "misconfigured") return none;
+  try {
+    const edition = await getCurrentEdition();
+    if (!edition) return none;
+    return { dDay: formatGermanDate(edition.dDay), forms: openForms(edition, todayInBerlin(new Date())) };
+  } catch {
+    console.error("Start page: could not load the registration windows.");
+    return none;
+  }
+});
+
+async function OpenFormBoxes() {
+  const { dDay, forms } = await loadOpenForms();
+  return forms.map(({ kind, href, closesOn }) => {
+    const binding = kind === "registration";
+    return (
+      <section
+        key={kind}
+        aria-labelledby={`offen-${kind}`}
+        className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4 desk:p-6"
+      >
+        <h2 id={`offen-${kind}`} className="text-lg font-semibold">
+          {binding ? "Anmeldung für Kollektive" : "Voranmeldung für Kollektive"}
+        </h2>
+        <p>
+          {binding
+            ? `Meldet euer Kollektiv hier verbindlich für die Krachparade am ${dDay} an.`
+            : `Ihr wollt bei der Krachparade am ${dDay} dabei sein? Meldet euch hier unverbindlich vorab an.`}{" "}
+          Offen bis {formatGermanDate(closesOn)}.
+        </p>
+        <Link href={href} className={PRIMARY}>
+          {binding ? "Zur Anmeldung" : "Zur Voranmeldung"}
+        </Link>
+      </section>
+    );
+  });
+}
+
+function DefaultLoginLink() {
+  return (
+    <Link href="/login" className={PRIMARY}>
+      Anmelden
+    </Link>
+  );
+}
+
+/** Steps back while a form is open, so collectives do not take it for the registration. */
+async function LoginLink() {
+  const { forms } = await loadOpenForms();
+  if (forms.length === 0) return <DefaultLoginLink />;
+  return (
+    <Link href="/login" className={SECONDARY}>
+      Login für die Orga
+    </Link>
+  );
+}
 
 /**
  * Public start page (spec 036). The proxy shows it at "/" to visitors
@@ -44,6 +120,10 @@ export default function StartPage() {
           </p>
         </div>
 
+        <Suspense fallback={null}>
+          <OpenFormBoxes />
+        </Suspense>
+
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Wofür die App da ist</h2>
           <p>Mit der App plant die Orga die Krachparade 2027:</p>
@@ -73,12 +153,9 @@ export default function StartPage() {
           </p>
         </section>
 
-        <Link
-          href="/login"
-          className="flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-base font-medium text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent desk:w-auto desk:self-start"
-        >
-          Anmelden
-        </Link>
+        <Suspense fallback={<DefaultLoginLink />}>
+          <LoginLink />
+        </Suspense>
 
         <nav aria-label="Rechtliches" className="flex flex-wrap gap-x-6">
           <Link href="/datenschutz" className={LINK}>

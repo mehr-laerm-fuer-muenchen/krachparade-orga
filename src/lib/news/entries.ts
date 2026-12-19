@@ -16,6 +16,17 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "038-startseite-anmeldelink",
+    date: "2026-12-19",
+    title: "Startseite zeigt die offene Anmeldung",
+    items: [
+      {
+        lead: "Link für Kollektive",
+        text: "Solange Voranmeldung oder Anmeldung offen ist, steht der Link dazu ohne Login auf krachparade-orga.de.",
+      },
+    ],
+  },
+  {
     id: "037-kollektiv-voranmeldung",
     date: "2026-12-02",
     title: "Voranmeldung für Kollektive",

@@ -51,9 +51,3 @@ export function mailConfig(env: MailEnv): MailConfigResult {
     config: { host, port, secure: port === 465, auth: user ? { user, pass } : null, from },
   };
 }
-
-/** "Krachparade Orga <orga@example.org>" → "orga@example.org" (for Reply-To). */
-export function addressOf(from: string): string {
-  const match = /<([^<>\s]+@[^<>\s]+)>\s*$/.exec(from);
-  return match ? match[1] : from.trim();
-}
