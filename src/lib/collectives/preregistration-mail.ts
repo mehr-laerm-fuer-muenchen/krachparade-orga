@@ -4,8 +4,8 @@ import { ORGA_EMAIL } from "./options";
 import type { PreregistrationData } from "./preregistration-schema";
 
 // Spec 037: the confirmation mail after a preregistration, with an invitation
-// to the location meeting. Plain text plus a simple HTML part in the app style
-// (inline CSS, no external images, fonts or links to trackers). Never contains
+// to the preparatory meeting ("Vortreffen"). Plain text plus a simple HTML part
+// in the app style (inline CSS, no external images, fonts or links to trackers). Never contains
 // the phone number. Every value from the form is reduced to one line and
 // HTML-escaped.
 
@@ -24,8 +24,11 @@ export type PreregistrationEvent = {
 export type PreregistrationMail = { to: string; subject: string; text: string; html: string };
 
 export const GENERAL_INVITATION =
-  "Wir laden euch herzlich zu unserem Kennenlern- und Location-Treffen ein – das genaue Datum und den Ort schicken wir euch noch rechtzeitig vorab.";
-export const CONCRETE_INVITATION = "Wir laden euch herzlich zu unserem Kennenlern- und Location-Treffen ein:";
+  "Wir laden euch herzlich zu unserem Vortreffen ein – das genaue Datum und den Ort schicken wir euch noch rechtzeitig vorab.";
+export const CONCRETE_INVITATION = "Wir laden euch herzlich zu unserem Vortreffen ein:";
+/** Also shown on /voranmeldung/danke. */
+export const ATTENDANCE_REQUIRED =
+  "Die Teilnahme am Vortreffen ist Voraussetzung für die Teilnahme an der Krachparade.";
 
 const COLORS = {
   header: "#0f3a2d",
@@ -88,10 +91,11 @@ export function preregistrationMail(
     "",
     intro,
     "",
-    "Einladung zum Location-Treffen",
+    "Einladung zum Vortreffen",
     ...(details.length > 0
       ? [CONCRETE_INVITATION, ...details.map(([label, value]) => `  ${label}: ${value}`)]
       : [GENERAL_INVITATION]),
+    ATTENDANCE_REQUIRED,
     "",
     nonBinding,
     "",
@@ -137,8 +141,9 @@ ${paragraph(`Hallo ${escapeHtml(firstName)},`)}
 ${paragraph(`danke für eure Voranmeldung von <strong>${escapeHtml(name)}</strong> zur Krachparade am ${escapeHtml(day)}! Sie ist bei uns angekommen.`)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">
 <tr><td style="background-color:${COLORS.highlight};border-left:4px solid ${COLORS.accent};border-radius:4px;padding:16px;">
-<p style="margin:0 0 8px 0;font-size:17px;font-weight:bold;line-height:1.3;color:${COLORS.header};">Einladung zum Location-Treffen</p>
+<p style="margin:0 0 8px 0;font-size:17px;font-weight:bold;line-height:1.3;color:${COLORS.header};">Einladung zum Vortreffen</p>
 ${invitation}
+<p style="margin:12px 0 0 0;font-size:16px;font-weight:bold;line-height:1.5;color:${COLORS.text};">${escapeHtml(ATTENDANCE_REQUIRED)}</p>
 </td></tr>
 </table>
 ${paragraph(escapeHtml(nonBinding))}

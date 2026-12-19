@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ATTENDANCE_REQUIRED,
   CONCRETE_INVITATION,
   GENERAL_INVITATION,
   escapeHtml,
@@ -50,6 +51,15 @@ describe("preregistrationMail", () => {
     expect(mail.text).not.toContain(GENERAL_INVITATION);
     expect(mail.html).toContain("Samstag, 16.01.2027");
     expect(mail.html).toContain("Feierwerk");
+  });
+
+  it("says that attending the Vortreffen is required, with and without a date", () => {
+    for (const event of [NO_EVENT, EVENT]) {
+      const mail = preregistrationMail(PERSON, "2027-05-08", event);
+      expect(mail.text).toContain(ATTENDANCE_REQUIRED);
+      expect(mail.html).toContain(escapeHtml(ATTENDANCE_REQUIRED));
+      expect(mail.text + mail.html).not.toContain("Location-Treffen");
+    }
   });
 
   it("shows only the maintained parts", () => {

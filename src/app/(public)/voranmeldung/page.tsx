@@ -85,8 +85,8 @@ async function Preregistration() {
           vorab an – wir brauchen nur den Namen eures Kollektivs und eine Ansprechperson.
         </p>
         <p>
-          Danach bekommt ihr eine Bestätigung per E-Mail mit einer Einladung zu unserem Kennenlern- und
-          Location-Treffen. Die verbindliche Anmeldung mit allen Angaben zu eurem Wagen folgt später.
+          Danach bekommt ihr eine Bestätigung per E-Mail mit einer Einladung zu unserem Vortreffen. Die
+          verbindliche Anmeldung mit allen Angaben zu eurem Wagen folgt später.
         </p>
       </div>
       <PreregistrationForm
