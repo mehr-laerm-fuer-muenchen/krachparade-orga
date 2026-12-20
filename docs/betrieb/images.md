@@ -58,7 +58,7 @@ Danach baut GitHub auch die Vorschauen. Zwei Workflows teilen sich die Arbeit:
 **Vorbereiten**
 
 1. Coolify → **+ New** → **Docker Image**: `ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau`, Tag `main` (den gibt es nicht, das ist Absicht), Port `3000`, Name `Krachparade Orga (Vorschauen)`. **Nicht deployen**, die App selbst läuft nie.
-2. Domain `https://preview.krachparade-orga.de`, „Memory limit“ und „Memory and swap limit“ je `512m`. Meldet Coolify, dass die alte App diese Domain schon hat, sie dort zuerst entfernen (dann auch gleich Schritt 8 machen).
+2. Domain `https://vorschau.krachparade-orga.de`, Port `3000`, „Memory limit“ und „Memory and swap limit“ je `512m`. Die Domain ist nur ein Platzhalter, damit es keinen Konflikt mit `https://preview.krachparade-orga.de` aus der alten App gibt. Die Meldung „DNS mismatch“ ist hier egal, die Vorschauen bekommen ihre Adresse aus der Vorlage in Schritt 3.
 3. **Preview Deployments** einschalten, Vorlage `{{pr_id}}.preview.krachparade-orga.de`.
 4. Variablen, im Production- **und** im Vorschau-Bereich **nur Demo-Werte**: `APP_ENV=preview`, `ENABLE_DEV_LOGIN=1`, `AUTH_TRUST_HOST=true`, `AUTH_SECRET`, `ADMIN_EMAILS`, `DATABASE_URL` der Demo-Datenbank. Nur zur Laufzeit.
 5. GitHub → Settings → Environments → **New environment** `vorschau`. Unter „Deployment branches and tags“ **Selected branches and tags** wählen und nur `main` eintragen. Diesen Schritt **vor** dem Token machen.
