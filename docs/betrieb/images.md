@@ -1,6 +1,6 @@
 # Images aus GitHub (Spec 040)
 
-Ein Docker-Image ist die fertig gebaute App samt allem, was sie zum Laufen braucht. GitHub baut es nach jedem Merge, Coolify lädt es nur noch herunter und startet es. So braucht der Server (4 Kerne, 4 GB RAM) keinen Speicher mehr für Production-Builds. Die PR-Vorschauen baut Coolify vorerst weiter auf dem Server (Stufe 2 der Spec).
+Ein Docker-Image ist die fertig gebaute App samt allem, was sie zum Laufen braucht. GitHub baut es nach jedem Merge, Coolify lädt es nur noch herunter und startet es. So braucht der Server (4 Kerne, 4 GB RAM) keinen Speicher mehr für Production-Builds. Die PR-Vorschauen baut Coolify weiter auf dem Server, bis auch sie umgestellt sind (Abschnitt „Vorschauen umstellen“).
 
 ## So läuft ein Merge
 
@@ -31,7 +31,7 @@ Nicht während der Anmeldephase. Vorher im netcup-SCP einen Snapshot anlegen.
 **Umziehen (die Seite ist kurz weg)**
 
 8. In der neuen App alle Variablen auf die Production-Werte der alten App stellen: `APP_ENV=production`, **ohne** `ENABLE_DEV_LOGIN`.
-9. Bei der alten App die Domain `krachparade-orga.de` entfernen, bei der neuen eintragen, beide neu deployen.
+9. Bei der alten App die Domain `krachparade-orga.de` durch `https://preview.krachparade-orga.de` ersetzen, bei der neuen `krachparade-orga.de` eintragen, beide neu deployen. Ganz ohne Domain bekämen neue Vorschauen der alten App keine Adresse.
 10. **Rate-Limit:** In den Labels der neuen App den Service-Namen ablesen und in `ratelimit.yaml` zweimal eintragen ([Anleitung](anmeldung-spamschutz.md), Abschnitt 2). Danach mit der Schleife dort prüfen, dass `429` kommt. Ohne diesen Schritt funktioniert das Absenden der Formulare nicht oder ist ungeschützt.
 11. Prüfen: Google-Login klappt, `/dev/login` antwortet mit 404, `/kollektive` zeigt die echten Daten, eine Test-Anmeldung kommt samt Mail an (danach löschen).
 
@@ -44,6 +44,38 @@ Nicht während der Anmeldephase. Vorher im netcup-SCP einen Snapshot anlegen.
 16. Bei der alten App die automatischen Deploys von `main` abschalten. Sie bleibt zwei Wochen als Rückweg stehen. Die Vorschauen laufen weiter über sie, also nicht löschen.
 17. Auf dem Server `docker stats --no-stream` ausführen und das Ergebnis im PR notieren.
 
+## Vorschauen umstellen (Stufe 2)
+
+Danach baut GitHub auch die Vorschauen. Zwei Workflows teilen sich die Arbeit:
+
+| Workflow | Läuft | Macht |
+|---|---|---|
+| **„Vorschau-Image“** (`vorschau-image.yml`) | im PR, bei jedem Commit | Image bauen, Kurztest, hochladen nach `ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau`. Kennt den Coolify-Token nicht. |
+| **„Vorschau“** (`vorschau.yml`) | immer in der Fassung von `main` | Vorschau starten und prüfen, beim Schließen des PRs Vorschau und Images löschen |
+
+**Wichtig:** Der Token für die Vorschauen darf in Coolify schreiben und löschen und gilt für das ganze Team, also auch für Production. Deshalb darf in `vorschau.yml` nie Code aus einem PR laufen (kein Checkout, keine Artefakte), und das Environment `vorschau` darf nur `main` nutzen. PRs aus Forks und von Dependabot bekommen keine Vorschau.
+
+**Vorbereiten**
+
+1. Coolify → **+ New** → **Docker Image**: `ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau`, Tag `main` (den gibt es nicht, das ist Absicht), Port `3000`, Name `Krachparade Orga (Vorschauen)`. **Nicht deployen**, die App selbst läuft nie.
+2. Domain `https://preview.krachparade-orga.de`, „Memory limit“ und „Memory and swap limit“ je `512m`. Meldet Coolify, dass die alte App diese Domain schon hat, sie dort zuerst entfernen (dann auch gleich Schritt 8 machen).
+3. **Preview Deployments** einschalten, Vorlage `{{pr_id}}.preview.krachparade-orga.de`.
+4. Variablen, im Production- **und** im Vorschau-Bereich **nur Demo-Werte**: `APP_ENV=preview`, `ENABLE_DEV_LOGIN=1`, `AUTH_TRUST_HOST=true`, `AUTH_SECRET`, `ADMIN_EMAILS`, `DATABASE_URL` der Demo-Datenbank. Nur zur Laufzeit.
+5. GitHub → Settings → Environments → **New environment** `vorschau`. Unter „Deployment branches and tags“ **Selected branches and tags** wählen und nur `main` eintragen. Diesen Schritt **vor** dem Token machen.
+6. Coolify → **Keys & Tokens → API tokens**: neuer Token `github-vorschau` mit `write`, `deploy` und `delete`, gültig 1 Jahr. In GitHub im Environment `vorschau` als **Secret** `COOLIFY_VORSCHAU_TOKEN` eintragen.
+7. Im selben Environment zwei **Variablen**: `COOLIFY_URL` = `https://coolify.krachparade-orga.de` (ohne `/` am Ende) und `COOLIFY_VORSCHAU_APP` = ID der Vorschau-App. Die ID steht in Coolify in der Adresszeile hinter `application/`.
+
+**Testen und umschalten**
+
+8. Offene PRs schließen oder mergen, damit die alte App keine Vorschau mehr hat. Dann dort die **Preview Deployments** abschalten. Sonst wollen zwei Apps dieselbe Adresse.
+9. GitHub → Settings → Secrets and variables → Actions → **Variables**: `IMAGE_VORSCHAU` = `an`.
+10. Einen Test-PR öffnen. „Vorschau-Image“ wird grün, „Vorschau“ beim ersten Mal rot: Das neue Paket ist noch privat. Paket `krachparade-orga-vorschau` auf **Public** stellen und „Vorschau“ neu starten (**Re-run failed jobs**).
+11. Prüfen: Die Vorschau läuft, der Dev-Login klappt und zeigt nur Demo-Daten. Im PR steht der Status „Vorschau“ mit Link.
+12. Noch einen Commit schicken: Die Vorschau zeigt den neuen Stand. PR schließen: Vorschau und Images verschwinden. Das allerletzte Image eines Pakets behält GitHub.
+13. Nach zwei Wochen ohne Probleme kann die alte App weg.
+
+**Zurück:** `IMAGE_VORSCHAU` auf `aus`, übrige Vorschauen in der Vorschau-App löschen, in der alten App die Preview Deployments wieder einschalten.
+
 ## Zurück zu einer älteren Version
 
 1. GitHub → Packages → `krachparade-orga`: den Namen `sha-…` der letzten guten Version kopieren.
@@ -55,12 +87,14 @@ Das Datenbank-Schema bleibt dabei, wie es ist. Es kommen immer nur Tabellen und 
 
 **Die ganze Umstellung zurücknehmen:** `IMAGE_DEPLOY` auf `aus`, Domain zurück auf die alte App, alten Service-Namen in `ratelimit.yaml` eintragen, automatische Deploys der alten App wieder einschalten.
 
-## Wenn „Image“ rot ist
+## Wenn „Image“ oder „Vorschau“ rot ist
 
 | Meldung | Was tun |
 |---|---|
 | Kurztest schlägt fehl | Die alte Version läuft weiter. Log ansehen, per PR beheben. |
 | „Schema Production“ ist nicht grün | Erst das Schema klären, dann „Image“ von Hand neu starten. |
+| „Vorschau“: Coolify antwortet mit `401` oder `403` | Token abgelaufen oder ohne die Rechte `write`, `deploy`, `delete`. |
+| „Vorschau“ läuft nach 5 Minuten nicht | Ist das Paket `krachparade-orga-vorschau` öffentlich? Sonst die Deploy-Logs der Vorschau-App ansehen. |
 | Läuft noch nicht die neue Version | In Coolify die Deploy-Logs ansehen. Oft konnte das Image nicht geladen werden. |
 
 ## Lokal ausprobieren

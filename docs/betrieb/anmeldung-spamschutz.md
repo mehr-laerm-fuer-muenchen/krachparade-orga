@@ -56,7 +56,7 @@ Begrenzt **nur das Absenden** (POST auf `/anmeldung` und `/voranmeldung`) auf 5 
            burst: 5
      routers:
        anmeldung-post:
-         rule: "Host(`krachparade-orga.de`) && Path(`/anmeldung`) && Method(`POST`)"
+         rule: "(Host(`krachparade-orga.de`) || Host(`www.krachparade-orga.de`)) && Path(`/anmeldung`) && Method(`POST`)"
          entryPoints:
            - https
          priority: 1000
@@ -66,7 +66,7 @@ Begrenzt **nur das Absenden** (POST auf `/anmeldung` und `/voranmeldung`) auf 5 
          tls:
            certResolver: letsencrypt
        voranmeldung-post:
-         rule: "Host(`krachparade-orga.de`) && Path(`/voranmeldung`) && Method(`POST`)"
+         rule: "(Host(`krachparade-orga.de`) || Host(`www.krachparade-orga.de`)) && Path(`/voranmeldung`) && Method(`POST`)"
          entryPoints:
            - https
          priority: 1000

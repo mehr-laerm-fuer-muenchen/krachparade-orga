@@ -1,7 +1,7 @@
 # SPEC 040 – Images in GitHub bauen
 
 Freigabe: ☑
-Go: Chat-Freigabe („fange erst mit der 040 an und dann mit der 039“), 20.12.2026 – Stufe 1; Stufe 2: Weg c gewählt am 20.12.2026, Freigabe zum Bau steht noch aus
+Go: Chat-Freigabe („fange erst mit der 040 an und dann mit der 039“), 20.12.2026 – Stufe 1; Stufe 2: Weg c gewählt am 20.12.2026, Chat-Freigabe zum Bau („bitte bauen“) am 20.12.2026
 Zweig: `agent/040-images-in-github-bauen` · Risikoklasse C (`.github/**`, `next.config.ts`, `src/app/dev/**`, `AGENTS.md`, `agents/**`) · lokal · DB: nein
 
 ## Ziel
@@ -88,7 +88,7 @@ Eigener PR auf dem Zweig `agent/040-vorschau-images`, frühestens ab dem **27.12
 #### B6 · Vorschau-App in Coolify (von Hand, Entwickler:in)
 
 1. Neue App vom Typ „Docker Image“, Name `Krachparade Orga (Vorschauen)`, Image `ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau`, Port 3000, RAM-Limit 512 MB. Sie bekommt **nur Demo-Werte**, auch im Production-Bereich der Variablen. So kann keine Vorschau echte Werte erben.
-2. Domain `https://preview.krachparade-orga.de`, Vorlage für Vorschauen `{{pr_id}}.{{domain}}`. Die App selbst wird nie gestartet. Die Domain muss trotzdem eingetragen sein, sonst bekommen neue Vorschauen keine Adresse.
+2. Domain `https://preview.krachparade-orga.de`, Vorlage für Vorschauen `{{pr_id}}.preview.krachparade-orga.de`. Die App selbst wird nie gestartet. Die Domain muss trotzdem eingetragen sein, sonst bekommen neue Vorschauen keine Adresse.
 3. Coolify-Token mit `write`, `deploy` und `delete`, gültig 1 Jahr. Er liegt als `COOLIFY_VORSCHAU_TOKEN` im neuen GitHub-Environment `vorschau`, das **nur `main`** nutzen darf. Dort liegen auch die Coolify-Adresse und die ID der Vorschau-App.
 4. **Zuerst testen:** Mit einem Image von Hand eine Vorschau öffnen, aktualisieren und löschen. Klappt das nicht, wird nicht weitergebaut und es bleibt bei a.
 
@@ -108,10 +108,10 @@ Eigener PR auf dem Zweig `agent/040-vorschau-images`, frühestens ab dem **27.12
 
 #### B9 · Umstellung und Doku
 
-1. Mergen, `IMAGE_VORSCHAU=an`, mit einem Test-PR einmal öffnen, neuen Commit schicken und schließen. Das neue Paket nach dem ersten Upload in GitHub auf öffentlich stellen.
-2. Erst danach in der alten App die Preview Deployments abschalten. Sonst streiten sich zwei Apps um dieselbe Adresse. Deshalb vorher offene Vorschauen der alten App löschen.
+1. Mergen. Den Schalter `IMAGE_VORSCHAU` gibt es noch nicht, es passiert also nichts. In der alten App die offenen Vorschauen löschen und die Preview Deployments abschalten, sonst streiten sich zwei Apps um dieselbe Adresse.
+2. `IMAGE_VORSCHAU=an`, mit einem Test-PR einmal öffnen, neuen Commit schicken und schließen. Das neue Paket nach dem ersten Upload in GitHub auf öffentlich stellen.
 3. Nach zwei Wochen kann die alte App weg.
-4. `docs/betrieb/images.md`, README und `AGENTS.md` (Abschnitte 0 und 11) anpassen. In der Anleitung zu Stufe 1 ergänzen: Die alte App braucht nach dem Umzug die Domain `https://preview.krachparade-orga.de`, solange sie Vorschauen baut, und das Rate-Limit gilt auch für `www`.
+4. `docs/betrieb/images.md`, README und `AGENTS.md` (Abschnitte 0 und 11) anpassen. In der Anleitung zu Stufe 1 ergänzen: Die alte App braucht nach dem Umzug die Domain `https://preview.krachparade-orga.de`, solange sie Vorschauen baut. Das Rate-Limit in `anmeldung-spamschutz.md` gilt auch für `www`.
 
 #### Grenzen
 
