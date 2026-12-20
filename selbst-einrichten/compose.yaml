@@ -1,0 +1,70 @@
+# Krachparade Orga selbst betreiben (Spec 041). Anleitung in der Doku unter
+# "Selbst einrichten". Alle Befehle im Ordner selbst-einrichten ausführen:
+#
+#   docker compose run --rm --build einrichten     Tabellen und Startdaten anlegen
+#   docker compose up -d                           App starten (eigener Rechner)
+#   docker compose --profile server up -d          App mit HTTPS starten (Server)
+#
+# Die eigenen Werte stehen in einstellungen.env (Vorlage:
+# einstellungen.beispiel.env). Diese Datei nie weitergeben oder hochladen.
+
+name: krachparade-orga-selbst
+
+services:
+  app:
+    # Feste Version: KP_VERSION=sha-<Commit> vor den Befehl schreiben.
+    image: ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga:${KP_VERSION:-main}
+    env_file: einstellungen.env
+    environment:
+      # Die App nimmt ihre Adresse aus der Anfrage, AUTH_URL braucht es nicht.
+      AUTH_TRUST_HOST: "true"
+    ports:
+      # Nur von diesem Rechner aus erreichbar, von außen geht es über caddy.
+      - "127.0.0.1:${KP_PORT:-3000}:3000"
+    mem_limit: 1g
+    restart: unless-stopped
+
+  # Läuft einmal und beendet sich: legt Tabellen an und spielt Startdaten ein.
+  # Ergänzt nur, löscht nichts. Baut sich aus dem Git-Stand, weil das Image
+  # der App keine Werkzeuge für die Datenbank enthält.
+  einrichten:
+    profiles: [einrichten]
+    build:
+      context: ..
+      dockerfile: selbst-einrichten/Dockerfile
+    env_file: einstellungen.env
+
+  # Nur auf einem Server: nimmt Anfragen an und holt das HTTPS-Zertifikat.
+  caddy:
+    profiles: [server]
+    image: caddy:2-alpine
+    env_file: einstellungen.env
+    # Im Testmodus kommt jede Person ohne Passwort hinein, darum nie öffentlich.
+    command:
+      - sh
+      - -c
+      - |
+        if [ "$$APP_ENV" != production ]; then
+          echo "Abbruch: Auf einem Server muss in einstellungen.env APP_ENV=production stehen."
+          exit 1
+        fi
+        if [ -z "$$DOMAIN" ]; then
+          echo "Abbruch: In einstellungen.env fehlt DOMAIN."
+          exit 1
+        fi
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+    restart: on-failure:3
+
+volumes:
+  caddy-data:
+  caddy-config:

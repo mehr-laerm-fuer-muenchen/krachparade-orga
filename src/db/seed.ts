@@ -365,11 +365,76 @@ export const TEST_DAY: DayTemplate = {
   ],
 };
 
+export type ExampleMeetingItem = {
+  topic: string;
+  kind: "info" | "diskussion" | "entscheidung" | "todo";
+  text: string;
+  owner?: string;
+  ownerName?: string;
+  dueDate?: string;
+  department?: string;
+};
+
+/**
+ * Everything the seed fills in, people by e-mail (`TEST_MEMBERS`), the rest
+ * by name. Production only gets edition, departments and working groups of it.
+ */
+export type ExampleData = {
+  edition: { name: string; dDay: string };
+  departments: { name: string; lead: string }[];
+  workingGroups: { name: string; departments: string[] }[];
+  memberships: { email: string; groups: string[] }[];
+  meeting: {
+    title: string;
+    date: string;
+    place: string;
+    moderator: string;
+    minuteTaker: string;
+    attendees: readonly string[];
+    guests: string;
+    summary: string;
+    createdBy: string;
+    items: readonly ExampleMeetingItem[];
+  };
+  plan: PlanTemplateElement[];
+  planTodos: PlanTemplateTodo[];
+  planNotes: PlanTemplateNote[];
+  ongoing: {
+    department: string;
+    todos: { text: string; owner?: string; done: boolean }[];
+    note: { author: string; text: string };
+  }[];
+  groupNotes: { group: string; author: string; text: string }[];
+  feedback: readonly (typeof TEST_FEEDBACK)[number][];
+  day: DayTemplate;
+  collectives: typeof TEST_COLLECTIVES;
+  preregistrations: typeof TEST_PREREGISTRATIONS;
+};
+
+/** The normal seed: the Krachparade itself. */
+export const KRACHPARADE_EXAMPLE: ExampleData = {
+  edition: EDITION,
+  departments: DEPARTMENTS,
+  workingGroups: WORKING_GROUPS,
+  memberships: TEST_MEMBERSHIPS,
+  meeting: TEST_MEETING,
+  plan: TEST_PLAN,
+  planTodos: TEST_PLAN_TODOS,
+  planNotes: TEST_PLAN_NOTES,
+  ongoing: TEST_ONGOING,
+  groupNotes: TEST_GROUP_NOTES,
+  feedback: TEST_FEEDBACK,
+  day: TEST_DAY,
+  collectives: TEST_COLLECTIVES,
+  preregistrations: TEST_PREREGISTRATIONS,
+};
+
 /**
  * Idempotent: a second run changes nothing. With `prod` only master data is
  * written, never test people (from spec 002 on, always with @example.org).
+ * `data`: another example, e.g. for trying out a self-hosted app (spec 041).
  */
-export async function seed({ prod }: { prod: boolean }) {
+export async function seed({ prod, data = KRACHPARADE_EXAMPLE }: { prod: boolean; data?: ExampleData }) {
   const { db } = await import("./index");
   const { asc, eq } = await import("drizzle-orm");
   const { and } = await import("drizzle-orm");
@@ -401,9 +466,9 @@ export async function seed({ prod }: { prod: boolean }) {
   // names and leads may have been changed in the app since.
   await db
     .insert(editions)
-    .values({ ...EDITION, isCurrent: true })
+    .values({ ...data.edition, isCurrent: true })
     .onConflictDoNothing({ target: editions.name });
-  const [edition] = await db.select().from(editions).where(eq(editions.name, EDITION.name));
+  const [edition] = await db.select().from(editions).where(eq(editions.name, data.edition.name));
   console.log(`editions: ${edition.name} (D-Day ${edition.dDay})`);
 
   const memberIds = new Map<string, string>();
@@ -415,7 +480,7 @@ export async function seed({ prod }: { prod: boolean }) {
   const inserted = await db
     .insert(departments)
     .values(
-      DEPARTMENTS.map((department, index) => ({
+      data.departments.map((department, index) => ({
         editionId: edition.id,
         name: department.name,
         sortOrder: index + 1,
@@ -424,7 +489,7 @@ export async function seed({ prod }: { prod: boolean }) {
     )
     .onConflictDoNothing()
     .returning({ id: departments.id });
-  console.log(`departments: ${inserted.length} neu, ${DEPARTMENTS.length - inserted.length} schon vorhanden`);
+  console.log(`departments: ${inserted.length} neu, ${data.departments.length - inserted.length} schon vorhanden`);
 
   await seedWorkingGroups();
 
@@ -432,17 +497,17 @@ export async function seed({ prod }: { prod: boolean }) {
     const [existing] = await db
       .select({ id: meetings.id })
       .from(meetings)
-      .where(and(eq(meetings.editionId, edition.id), eq(meetings.title, TEST_MEETING.title)))
+      .where(and(eq(meetings.editionId, edition.id), eq(meetings.title, data.meeting.title)))
       .limit(1);
     if (existing) {
       // Spec 017: only fills an empty summary, never overwrites one.
       const filled = await db
         .update(meetings)
-        .set({ summary: TEST_MEETING.summary })
+        .set({ summary: data.meeting.summary })
         .where(and(eq(meetings.id, existing.id), or(isNull(meetings.summary), eq(meetings.summary, ""))))
         .returning({ id: meetings.id });
       console.log(
-        `meetings: ${TEST_MEETING.title} schon vorhanden${filled.length > 0 ? ", Kurzfassung ergänzt" : ""}`
+        `meetings: ${data.meeting.title} schon vorhanden${filled.length > 0 ? ", Kurzfassung ergänzt" : ""}`
       );
     } else {
       const memberId = (email: string) => {
@@ -462,34 +527,34 @@ export async function seed({ prod }: { prod: boolean }) {
         .insert(meetings)
         .values({
           editionId: edition.id,
-          date: TEST_MEETING.date,
-          title: TEST_MEETING.title,
-          place: TEST_MEETING.place,
-          moderatorId: memberId(TEST_MEETING.moderator),
-          minuteTakerId: memberId(TEST_MEETING.minuteTaker),
-          guests: TEST_MEETING.guests,
-          summary: TEST_MEETING.summary,
-          createdBy: memberId(TEST_MEETING.createdBy),
+          date: data.meeting.date,
+          title: data.meeting.title,
+          place: data.meeting.place,
+          moderatorId: memberId(data.meeting.moderator),
+          minuteTakerId: memberId(data.meeting.minuteTaker),
+          guests: data.meeting.guests,
+          summary: data.meeting.summary,
+          createdBy: memberId(data.meeting.createdBy),
         })
         .returning({ id: meetings.id });
       await db
         .insert(meetingAttendees)
-        .values(TEST_MEETING.attendees.map((email) => ({ meetingId: meeting.id, memberId: memberId(email) })));
+        .values(data.meeting.attendees.map((email) => ({ meetingId: meeting.id, memberId: memberId(email) })));
       await db.insert(meetingItems).values(
-        TEST_MEETING.items.map((item, index) => ({
+        data.meeting.items.map((item, index) => ({
           meetingId: meeting.id,
           topic: item.topic,
           kind: item.kind,
           text: item.text,
-          ownerId: "owner" in item ? memberId(item.owner) : null,
-          ownerName: "ownerName" in item ? item.ownerName : null,
-          dueDate: "dueDate" in item ? item.dueDate : null,
-          departmentId: "department" in item ? (departmentIds.get(item.department) ?? null) : null,
+          ownerId: item.owner ? memberId(item.owner) : null,
+          ownerName: item.ownerName ?? null,
+          dueDate: item.dueDate ?? null,
+          departmentId: item.department ? (departmentIds.get(item.department) ?? null) : null,
           sortOrder: index + 1,
-          createdBy: memberId(TEST_MEETING.createdBy),
+          createdBy: memberId(data.meeting.createdBy),
         }))
       );
-      console.log(`meetings: ${TEST_MEETING.title} mit ${TEST_MEETING.items.length} Punkten angelegt`);
+      console.log(`meetings: ${data.meeting.title} mit ${data.meeting.items.length} Punkten angelegt`);
     }
 
     await seedTestPlan();
@@ -518,7 +583,7 @@ export async function seed({ prod }: { prod: boolean }) {
       .where(like(collectiveRegistrations.collectiveName, "E2E %"))
       .returning({ id: collectiveRegistrations.id });
     let created = 0;
-    for (const entry of TEST_COLLECTIVES) {
+    for (const entry of data.collectives) {
       const row = registrationRow(registrationInput.parse(entry.input), edition.id, new Date());
       const inserted = await db
         .insert(collectiveRegistrations)
@@ -528,7 +593,7 @@ export async function seed({ prod }: { prod: boolean }) {
       created += inserted.length;
     }
     console.log(
-      `collective_registrations: ${removed.length} E2E-Anmeldungen entfernt, ${created} angelegt, ${TEST_COLLECTIVES.length - created} schon vorhanden`
+      `collective_registrations: ${removed.length} E2E-Anmeldungen entfernt, ${created} angelegt, ${data.collectives.length - created} schon vorhanden`
     );
   }
 
@@ -546,7 +611,7 @@ export async function seed({ prod }: { prod: boolean }) {
       .where(like(collectivePreregistrations.collectiveName, "E2E %"))
       .returning({ id: collectivePreregistrations.id });
     let created = 0;
-    for (const entry of TEST_PREREGISTRATIONS) {
+    for (const entry of data.preregistrations) {
       const row = preregistrationRow(preregistrationInput.parse(entry.input), edition.id, new Date());
       const inserted = await db
         .insert(collectivePreregistrations)
@@ -556,13 +621,13 @@ export async function seed({ prod }: { prod: boolean }) {
       created += inserted.length;
     }
     console.log(
-      `collective_preregistrations: ${removed.length} E2E-Voranmeldungen entfernt, ${created} angelegt, ${TEST_PREREGISTRATIONS.length - created} schon vorhanden`
+      `collective_preregistrations: ${removed.length} E2E-Voranmeldungen entfernt, ${created} angelegt, ${data.preregistrations.length - created} schon vorhanden`
     );
   }
 
   /** Spec 030, never in production: the example day plan. */
   async function seedTestDay() {
-    const result = await seedDay(TEST_DAY);
+    const result = await seedDay(data.day);
     if (result === "no_edition") {
       console.log("day_tracks: keine aktuelle Ausgabe");
     } else if (result === "exists") {
@@ -693,7 +758,7 @@ export async function seed({ prod }: { prod: boolean }) {
    */
   async function seedTestPlan() {
     const result = await seedPlan(
-      { elements: TEST_PLAN, todos: TEST_PLAN_TODOS, notes: TEST_PLAN_NOTES },
+      { elements: data.plan, todos: data.planTodos, notes: data.planNotes },
       {
         createdBy: memberIds.get("kim.brenner@example.org") ?? null,
         noteAuthorId: (note) => (note.author ? memberIds.get(note.author) : undefined),
@@ -730,7 +795,7 @@ export async function seed({ prod }: { prod: boolean }) {
     };
 
     let created = 0;
-    for (const entry of TEST_ONGOING) {
+    for (const entry of data.ongoing) {
       const [department] = await db
         .select({ id: departments.id, workingGroupId: departments.workingGroupId })
         .from(departments)
@@ -761,7 +826,7 @@ export async function seed({ prod }: { prod: boolean }) {
         entry.todos.map((todo, index) => ({
           elementId: element.id,
           text: todo.text,
-          ownerId: "owner" in todo && todo.owner ? authorId(todo.owner) : null,
+          ownerId: todo.owner ? authorId(todo.owner) : null,
           done: todo.done,
           doneAt: todo.done ? now : null,
           sortOrder: index + 1,
@@ -771,10 +836,10 @@ export async function seed({ prod }: { prod: boolean }) {
       await db.insert(planNotes).values({ elementId: element.id, authorId: authorId(entry.note.author), text: entry.note.text });
       created += 1;
     }
-    console.log(`Laufende Aufgaben: ${created} angelegt, ${TEST_ONGOING.length - created} schon vorhanden oder ohne AK`);
+    console.log(`Laufende Aufgaben: ${created} angelegt, ${data.ongoing.length - created} schon vorhanden oder ohne AK`);
 
     let notes = 0;
-    for (const groupName of [...new Set(TEST_GROUP_NOTES.map((note) => note.group))]) {
+    for (const groupName of [...new Set(data.groupNotes.map((note) => note.group))]) {
       const [group] = await db
         .select({ id: workingGroups.id })
         .from(workingGroups)
@@ -786,7 +851,7 @@ export async function seed({ prod }: { prod: boolean }) {
         .from(workingGroupNotes)
         .where(eq(workingGroupNotes.workingGroupId, group.id));
       if (total > 0) continue;
-      const entries = TEST_GROUP_NOTES.filter((note) => note.group === groupName);
+      const entries = data.groupNotes.filter((note) => note.group === groupName);
       // One after the other, so the order of `created_at` is the order of the list.
       for (const note of entries) {
         await db.insert(workingGroupNotes).values({ workingGroupId: group.id, authorId: authorId(note.author), text: note.text });
@@ -808,7 +873,7 @@ export async function seed({ prod }: { prod: boolean }) {
       .where(like(feedback.message, "E2E %"))
       .returning({ id: feedback.id });
     let created = 0;
-    for (const entry of TEST_FEEDBACK) {
+    for (const entry of data.feedback) {
       const [existing] = await db
         .select({ id: feedback.id })
         .from(feedback)
@@ -823,7 +888,7 @@ export async function seed({ prod }: { prod: boolean }) {
       created += 1;
     }
     console.log(
-      `feedback: ${removed.length} E2E-Meldungen entfernt, ${created} angelegt, ${TEST_FEEDBACK.length - created} schon vorhanden`
+      `feedback: ${removed.length} E2E-Meldungen entfernt, ${created} angelegt, ${data.feedback.length - created} schon vorhanden`
     );
   }
 
@@ -993,7 +1058,7 @@ export async function seed({ prod }: { prod: boolean }) {
       console.log("working_groups: schon vorhanden, nichts geändert");
     } else {
       let assigned = 0;
-      for (const [index, group] of WORKING_GROUPS.entries()) {
+      for (const [index, group] of data.workingGroups.entries()) {
         const [created] = await db
           .insert(workingGroups)
           .values({ editionId: current.id, name: group.name, sortOrder: index + 1 })
@@ -1011,7 +1076,7 @@ export async function seed({ prod }: { prod: boolean }) {
           .returning({ id: departments.id });
         assigned += updated.length;
       }
-      console.log(`working_groups: ${WORKING_GROUPS.length} angelegt, ${assigned} Aufgabenbereiche zugeordnet`);
+      console.log(`working_groups: ${data.workingGroups.length} angelegt, ${assigned} Aufgabenbereiche zugeordnet`);
     }
 
     if (prod) return;
@@ -1023,7 +1088,7 @@ export async function seed({ prod }: { prod: boolean }) {
           .where(eq(workingGroups.editionId, current.id))
       ).map((group) => [group.name, group.id])
     );
-    const rows = TEST_MEMBERSHIPS.flatMap((membership) => {
+    const rows = data.memberships.flatMap((membership) => {
       const memberId = memberIds.get(membership.email);
       return membership.groups.flatMap((name) => {
         const workingGroupId = groupIds.get(name);

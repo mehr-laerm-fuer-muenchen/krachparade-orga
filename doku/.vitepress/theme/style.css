@@ -1,0 +1,76 @@
+/* Colours of the app (src/app/globals.css). */
+:root {
+  --vp-c-brand-1: #0f3a2d;
+  --vp-c-brand-2: #1d5745;
+  --vp-c-brand-3: #0f3a2d;
+  --vp-c-brand-soft: rgba(15, 58, 45, 0.1);
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+}
+
+.dark {
+  --vp-c-brand-1: #9fd3a8;
+  --vp-c-brand-2: #b9e0c0;
+  --vp-c-brand-3: #2e7d4f;
+  --vp-c-brand-soft: rgba(159, 211, 168, 0.16);
+}
+
+.vp-doc img {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.kp-footer {
+  margin-top: 32px;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 16px;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+.kp-footer a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Diagram on the page "Technik". */
+.kp-flow {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.kp-box {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 12px 16px;
+  background: var(--vp-c-bg-soft);
+}
+
+.kp-box.kp-main {
+  border-color: var(--vp-c-brand-1);
+}
+
+.kp-box strong,
+.kp-box span {
+  display: block;
+}
+
+.kp-arrow {
+  text-align: center;
+  color: var(--vp-c-text-2);
+}
+
+.kp-row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

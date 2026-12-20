@@ -13,6 +13,7 @@ import { countNewFeedback } from "@/db/feedback";
 import { listMembers } from "@/db/members";
 import type { Edition, Member } from "@/db/schema";
 import { isAdminEmail, parseAdminEmails } from "@/lib/access";
+import { DOCS_URL } from "@/lib/docs-url";
 import { newFeedbackText } from "@/lib/feedback/count";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function SettingsPage() {
       <Suspense fallback={<FeedbackLink text={" "} />}>
         <FeedbackEntry />
       </Suspense>
+      <DocsLink />
 
       {/* "Mehr" on narrow screens: what the header holds on wide screens. */}
       <section aria-label="Mehr" className="flex flex-col gap-3 desk:hidden">
@@ -97,6 +99,23 @@ function FeedbackLink({ text }: { text: string }) {
         ›
       </span>
     </Link>
+  );
+}
+
+/** Public docs on GitHub Pages (spec 041). */
+function DocsLink() {
+  return (
+    <a
+      href={DOCS_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-2 text-base font-medium"
+    >
+      Doku: So funktioniert die App
+      <span className="text-sm font-normal text-muted">
+        neuer Tab <span aria-hidden>↗</span>
+      </span>
+    </a>
   );
 }
 

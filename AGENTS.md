@@ -46,6 +46,8 @@ docs/specs/       Specs; Vorlage docs/specs/_vorlage.md
 agents/           risikoklassen.json: Risikoklassen maschinenlesbar
 scripts/          risikoklasse.ts: stuft geänderte Dateien ein (für die Workflows); image-test.sh: Kurztest des Images
 Dockerfile        Image der App für Coolify, gebaut vom Workflow „Image“ (docs/betrieb/images.md)
+doku/             Öffentliche Doku-Seite (VitePress, eigene Pakete), online über GitHub Pages (Spec 041)
+selbst-einrichten/ Dateien, mit denen Kollektive die App selbst betreiben (Spec 041)
 docker/           lokale Test-Datenbank (Postgres + Neon-HTTP-Proxy), Anleitung in docker/README.md
 ```
 
@@ -138,6 +140,7 @@ Maschinenlesbare Fassung: `agents/risikoklassen.json`, ausgewertet von `scripts/
 - Dev-Datenbank leeren: `src/db/reset-dev.ts`, `src/lib/db-reset.ts`
 - Ohne Anmeldung erreichbar oder Indexierung: `opengraph-image`, `robots`, `sitemap` unter `src/app/`, der `robots`-Eintrag in `src/app/layout.tsx`, die öffentliche Anmeldung und Voranmeldung `src/app/(public)/**`, `src/actions/collective-registration.ts` (Spec 031) und `src/actions/collective-preregistration.ts` (Spec 037).
 - Lokale Docker-Datenbank: `docker/**`, `src/lib/local-db.ts` samt Test (Spec 031).
+- Selbst einrichten: `selbst-einrichten/**`; Pakete der Doku-Seite: `doku/package.json`, `doku/pnpm-lock.yaml`, `doku/pnpm-workspace.yaml` (Spec 041). Die Texte in `doku/` sind A.
 - `.github/**`, `.claude/**`, `.mcp.json`
 - `AGENTS.md`, `CLAUDE.md`, `agents/**`, `scripts/**`
 - `drizzle.config.ts`, `drizzle.prod.config.ts` (Muster `drizzle*.config.*`)

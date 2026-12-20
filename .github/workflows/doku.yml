@@ -1,0 +1,76 @@
+name: Doku
+
+# Builds the docs site from doku/ (spec 041). Pull requests only build it, dead
+# internal links fail the run. After a merge to main it goes live on GitHub
+# Pages. Once, by hand: Settings → Pages → Source: GitHub Actions.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["doku/**", ".github/workflows/doku.yml"]
+  push:
+    branches: [main]
+    paths: ["doku/**", ".github/workflows/doku.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: doku-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    name: Doku bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: doku
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: pnpm einrichten
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: doku/package.json
+
+      - name: Node einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: doku/pnpm-lock.yaml
+
+      - name: Pakete installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Doku bauen
+        run: pnpm build
+
+      - name: Für GitHub Pages bereitlegen
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: doku/.vitepress/dist
+
+  veroeffentlichen:
+    name: Doku veröffentlichen
+    needs: bauen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Auf GitHub Pages veröffentlichen
+        id: deploy
+        uses: actions/deploy-pages@v5

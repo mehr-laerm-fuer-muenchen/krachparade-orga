@@ -1,0 +1,6 @@
+# HTTPS für die eigene Domain (DOMAIN aus einstellungen.env). Das Zertifikat
+# holt und erneuert Caddy von selbst.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
