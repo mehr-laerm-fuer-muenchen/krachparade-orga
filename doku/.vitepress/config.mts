@@ -74,7 +74,7 @@ export default defineConfig({
     // The default theme shows it on the home page only; .vitepress/theme adds
     // it to all other pages.
     footer: {
-      message: `<a href="${REPO}">Code auf GitHub</a> (MIT-Lizenz, Logo ausgenommen) · <a href="https://krachparade-orga.de/datenschutz">Datenschutz der App</a>`,
+      message: `<a href="${REPO}">Code auf GitHub</a> (MIT-Lizenz, Logo ausgenommen) · <a href="https://krachparade-orga.de/datenschutz">Datenschutz der App</a> · <a href="https://mehrlaermfuermuenchen.jimdofree.com/about/">Impressum</a>`,
       copyright: "Diese Doku liefert GitHub Pages aus. GitHub verarbeitet dabei deine IP-Adresse.",
     },
   },

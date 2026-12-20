@@ -31,7 +31,7 @@ export const DEFAULT_BRANDING: Branding = {
   orgName: "Mehr Lärm für München",
   event: DEFAULT_EVENT,
   contactEmail: ORGA_EMAIL,
-  imprintUrl: "https://krachparade.de",
+  imprintUrl: "https://mehrlaermfuermuenchen.jimdofree.com/about/",
   privacyText: null,
 };
 

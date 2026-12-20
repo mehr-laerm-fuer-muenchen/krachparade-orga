@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { OrgName } from "@/components/branding";
+import { LegalLinks } from "@/components/legal-links";
 import { Logo } from "@/components/logo";
 import { getBranding } from "@/db/branding";
 import { getPublicEdition } from "@/db/editions";
@@ -26,9 +27,10 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
           </span>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] desk:px-6">
-        {children}
-      </main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-10 desk:px-6">{children}</main>
+      <footer className="mx-auto w-full max-w-3xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:px-6">
+        <LegalLinks />
+      </footer>
     </>
   );
 }
