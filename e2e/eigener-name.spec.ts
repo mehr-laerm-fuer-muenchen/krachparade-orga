@@ -9,7 +9,7 @@ async function devLogin(page: Page, name: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-type Values = { org: string; app: string; article: string; event: string; contact: string; privacy: string };
+type Values = { org: string; app: string; article: string; event: string; contact: string; imprint: string; privacy: string };
 
 const DEFAULTS: Values = {
   org: "Mehr Lärm für München",
@@ -17,6 +17,7 @@ const DEFAULTS: Values = {
   article: "die",
   event: "Krachparade",
   contact: "mehr.laerm.fuer.muenchen@gmail.com",
+  imprint: "https://mehrlaermfuermuenchen.jimdofree.com/about/",
   privacy: "",
 };
 const OWN: Values = {
@@ -25,6 +26,7 @@ const OWN: Values = {
   article: "das",
   event: "Sommerfest",
   contact: "orga@example.org",
+  imprint: "https://example.org/impressum",
   privacy: "E2E Datenschutz\n\nZweiter Absatz <b>ohne HTML</b>",
 };
 
@@ -36,6 +38,7 @@ async function save(page: Page, values: Values) {
   await form.getByLabel("Artikel").selectOption(values.article);
   await form.getByLabel("Eure Veranstaltung").fill(values.event);
   await form.getByLabel("Kontaktadresse").fill(values.contact);
+  await form.getByLabel("Link zum Impressum").fill(values.imprint);
   await form.getByLabel("Datenschutztext").fill(values.privacy);
   await form.getByRole("button", { name: "Angaben speichern" }).click();
   await expect(form.getByText("Angaben gespeichert.")).toBeVisible();
@@ -57,7 +60,12 @@ test("Admin trägt eigene Namen ein, sie stehen überall", async ({ page, browse
     await expect(visitor.getByRole("heading", { level: 1, name: OWN.app })).toBeVisible();
     await expect(visitor.getByText(`Betrieben wird sie von ${OWN.org}.`)).toBeVisible();
     await expect(visitor.locator("body")).not.toContainText(/Krachparade|Mehr Lärm/);
-    await visitor.goto("/datenschutz");
+    // Spec 043: the legal notice is linked on every page without login.
+    for (const path of ["/", "/login", "/anmeldung", "/voranmeldung", "/datenschutz"]) {
+      await visitor.goto(path);
+      await expect(visitor.getByRole("link", { name: "Impressum" }), path).toHaveAttribute("href", OWN.imprint);
+      await expect(visitor.getByRole("link", { name: "Datenschutzerklärung" }).last(), path).toBeVisible();
+    }
     await expect(visitor.getByText("Zweiter Absatz <b>ohne HTML</b>")).toBeVisible();
     await expect(visitor.locator("main")).not.toContainText("Mehr Lärm");
     await visitor.close();

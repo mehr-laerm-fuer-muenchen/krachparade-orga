@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { AppName, OrgName } from "@/components/branding";
+import { LegalLinks } from "@/components/legal-links";
 import { Logo } from "@/components/logo";
 import { getBranding } from "@/db/branding";
 import { getPublicEdition } from "@/db/editions";
@@ -15,8 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const { appName, event } = await getBranding();
   return { title: { absolute: `${appName} – Planungs-App ${eventGenitive(event)}` } };
 }
-
-const LINK = "flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4";
 
 const BUTTON =
   "flex min-h-11 w-full items-center justify-center rounded-lg px-4 py-2.5 text-base font-medium hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent desk:w-auto desk:self-start";
@@ -101,16 +100,6 @@ async function About() {
   );
 }
 
-async function Imprint() {
-  const { imprintUrl } = await getBranding();
-  if (!imprintUrl) return null;
-  return (
-    <a href={imprintUrl} target="_blank" rel="noreferrer" className={LINK}>
-      Impressum
-    </a>
-  );
-}
-
 /**
  * Public start page (spec 036). The proxy shows it at "/" to visitors
  * without a session, so Google's branding review can see what the app is for.
@@ -179,14 +168,7 @@ export default function StartPage() {
           <LoginLink />
         </Suspense>
 
-        <nav aria-label="Rechtliches" className="flex flex-wrap gap-x-6">
-          <Link href="/datenschutz" className={LINK}>
-            Datenschutzerklärung
-          </Link>
-          <Suspense fallback={null}>
-            <Imprint />
-          </Suspense>
-        </nav>
+        <LegalLinks />
       </main>
     </>
   );

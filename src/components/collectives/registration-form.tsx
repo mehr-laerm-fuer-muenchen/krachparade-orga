@@ -499,8 +499,8 @@ export function RegistrationForm({
         </Confirm>
         {errors.stewardsConfirmed ? (
           <p className="rounded-md border border-hint-border bg-hint-bg px-4 py-3">
-            Ohne Ordner geht es nicht. Meldet euch bei uns per Mail oder Telegram, wenn ihr das nicht schafft oder
-            Fragen habt – unsere Kontakte stehen auf www.krachparade.de.
+            Ohne Ordner geht es nicht. Schreibt uns an {sender.contactEmail}, wenn ihr das nicht schafft oder
+            Fragen habt.
           </p>
         ) : null}
       </Section>

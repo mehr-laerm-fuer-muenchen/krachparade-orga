@@ -218,7 +218,7 @@ docker compose --profile server up -d
 2. `https://orga.eure-domain.de/dev/login` öffnen. Dort muss ein **Fehler 404** kommen. Kommt etwas anderes, stoppe die App mit `docker compose --profile server down` und prüfe `APP_ENV`.
 3. Unter **Einstellungen → Personen** die anderen mit ihrer Google-Adresse einladen.
 4. Unter **Einstellungen → Ausgabe** den Namen und das Datum eurer Veranstaltung eintragen. Der Name steht danach auch im Menü.
-5. Unter **Einstellungen → Euer Kollektiv** eure Namen, die Kontaktadresse und euren Datenschutztext eintragen. Die Datenschutzseite ist öffentlich und bleibt ohne euren Text leer.
+5. Unter **Einstellungen → Euer Kollektiv** eure Namen, die Kontaktadresse den Link zu eurem Impressum und euren Datenschutztext eintragen. Die Datenschutzseite ist öffentlich und bleibt ohne euren Text leer.
 6. [Euer Logo einsetzen](./betrieb#logo).
 
 Lies danach, wie ihr die App [aktuell haltet und eure Daten sichert](./betrieb).

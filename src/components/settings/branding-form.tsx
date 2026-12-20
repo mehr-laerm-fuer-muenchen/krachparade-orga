@@ -107,7 +107,7 @@ export function BrandingForm({ branding }: { branding: Branding }) {
             className={INPUT}
           />
         </Field>
-        <Field id="imprintUrl" label="Link zum Impressum" hint="Leer lassen: kein Link auf der Startseite.">
+        <Field id="imprintUrl" label="Link zum Impressum" hint="Steht unten auf allen Seiten ohne Login. Leer: kein Link.">
           <input
             id="imprintUrl"
             name="imprintUrl"

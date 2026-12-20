@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { loginWithGoogle } from "@/actions/auth";
 import { ACCESS_DENIED_ERROR } from "@/auth";
 import { AppName } from "@/components/branding";
+import { LegalLinks } from "@/components/legal-links";
 import { getBranding } from "@/db/branding";
 
 export const metadata: Metadata = {
@@ -35,9 +35,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         E-Mail-Adresse, damit du Zugang zur App bekommst. Dein Passwort sehen wir nie.
       </p>
 
-      <Link href="/datenschutz" className="flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">
-        Datenschutzerklärung
-      </Link>
+      <LegalLinks />
     </main>
   );
 }

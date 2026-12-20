@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LegalLinks } from "@/components/legal-links";
 import { PageTitle } from "@/components/placeholder";
 import { getBranding } from "@/db/branding";
 import { usesBuiltInPrivacy } from "@/lib/branding";
@@ -22,6 +23,7 @@ export default function PrivacyPage() {
       <Suspense fallback={<p className="text-muted">Lade Text …</p>}>
         <PrivacyText />
       </Suspense>
+      <LegalLinks />
     </main>
   );
 }

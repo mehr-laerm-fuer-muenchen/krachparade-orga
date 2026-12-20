@@ -20,7 +20,7 @@ test.describe("Startseite", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Wofür die App da ist" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Anmeldung mit Google" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Datenschutzerklärung" })).toHaveAttribute("href", "/datenschutz");
-    await expect(page.getByRole("link", { name: "Impressum" })).toHaveAttribute("href", "https://krachparade.de");
+    await expect(page.getByRole("link", { name: "Impressum" })).toHaveAttribute("href", /^https:\/\//);
     await expectNoHorizontalScroll(page);
   });
 
