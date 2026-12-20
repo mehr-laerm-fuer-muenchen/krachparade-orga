@@ -129,6 +129,17 @@ async function expectConfirmationMail(request: APIRequestContext, name: string):
   return true;
 }
 
+/**
+ * Spec 039: without a mail server (CI, previews) the confirmation is missing.
+ * Right after the registration the button only says that it is too early.
+ */
+async function expectResendTooEarly(page: Page) {
+  await expect(page.getByTestId("bestaetigung")).toContainText("nicht verschickt");
+  await page.getByRole("button", { name: "Bestätigung jetzt senden" }).click();
+  await expect(page.getByText(/Bitte versuch es in zwei Minuten noch einmal\./)).toBeVisible();
+  await expectNoHorizontalScroll(page);
+}
+
 test.describe("Kollektiv-Anmeldung", () => {
   test("ohne Login anmelden, Orga sieht, sagt zu und löscht", async ({ page, browser, request }, testInfo) => {
     const name = `E2E Testkollektiv ${testInfo.project.name} ${Date.now()}`;
@@ -244,11 +255,24 @@ test.describe("Kollektiv-Anmeldung", () => {
       await expect(shirtRow).toContainText("60 €");
       await expectNoHorizontalScroll(page);
 
+      // Spec 039: the list says when the confirmation mail is missing.
+      const listRow = page
+        .getByRole("region", { name: "Anmeldungen", exact: true })
+        .getByRole("listitem")
+        .or(page.getByRole("region", { name: "Anmeldungen", exact: true }).getByRole("row"))
+        .filter({ hasText: name })
+        .filter({ visible: true });
+      await expect(listRow).toHaveCount(1);
+      await expect(listRow.getByText("Bestätigung fehlt")).toHaveCount(mailSent ? 0 : 1);
+
       // Overview and list both link to the same detail page.
       await page.getByRole("link", { name }).filter({ visible: true }).first().click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       if (mailSent) {
         await expect(page.getByTestId("bestaetigung")).toContainText("verschickt am");
+        await expect(page.getByRole("button", { name: "Bestätigung jetzt senden" })).toHaveCount(0);
+      } else {
+        await expectResendTooEarly(page);
       }
       await expect(page.getByRole("link", { name: "+49 000 0000099" })).toBeVisible();
       await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Zugesagt" }).click();

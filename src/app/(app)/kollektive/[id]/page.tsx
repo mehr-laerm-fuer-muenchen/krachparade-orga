@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { BackLink } from "@/components/back-link";
 import { DeleteRegistration, RegistrationReview } from "@/components/collectives/registration-review";
+import { ResendConfirmation } from "@/components/collectives/resend-confirmation";
 import { RegistrationStatusPill } from "@/components/collectives/status-pill";
 import { getCurrentMember } from "@/components/current-member";
 import { PageTitle } from "@/components/placeholder";
@@ -121,6 +122,7 @@ async function Detail({ params }: Pick<PageProps<"/kollektive/[id]">, "params">)
             <span className="font-medium text-status-late">nicht verschickt</span>
           )}
         </p>
+        <ResendConfirmation id={entry.id} kind="registration" sent={entry.confirmationSentAt !== null} />
       </div>
 
       <RegistrationReview id={entry.id} status={entry.status} note={entry.internalNote ?? ""} />

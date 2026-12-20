@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { countRegistrations, registrationExists, registrationRow } from "@/db/collectives";
@@ -99,19 +98,18 @@ export async function submitRegistration(input: unknown, metaInput: unknown): Pr
   }
 
   try {
-    if (await registrationExists(edition.id, data.collectiveName, data.contactEmail)) {
-      return { ok: false, message: ERROR_DUPLICATE };
-    }
-    if ((await countRegistrations(edition.id)) >= MAX_REGISTRATIONS) {
-      return { ok: false, message: ERROR_FULL };
-    }
+    const [exists, total] = await Promise.all([
+      registrationExists(edition.id, data.collectiveName, data.contactEmail),
+      countRegistrations(edition.id),
+    ]);
+    if (exists) return { ok: false, message: ERROR_DUPLICATE };
+    if (total >= MAX_REGISTRATIONS) return { ok: false, message: ERROR_FULL };
     const [row] = await db
       .insert(collectiveRegistrations)
       .values(registrationRow(data, edition.id, new Date()))
       .onConflictDoNothing()
       .returning({ id: collectiveRegistrations.id });
     if (!row) return { ok: false, message: ERROR_DUPLICATE };
-    revalidatePath("/kollektive");
     // Spec 032: exactly one confirmation mail per stored registration, sent
     // after the response so the form does not wait for the mail server.
     const mail = confirmationMail(data, edition.dDay);

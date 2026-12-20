@@ -31,3 +31,8 @@ export function PreregistrationStatusPill({ status }: { status: PreregistrationS
     <span className={`${PILL} ${PREREGISTRATION_STATUS_CLASS[status]}`}>{PREREGISTRATION_STATUS_LABELS[status]}</span>
   );
 }
+
+/** Note in the lists when the confirmation mail did not go out (spec 039). */
+export function MissingConfirmation() {
+  return <span className="text-sm font-medium text-status-late">Bestätigung fehlt</span>;
+}

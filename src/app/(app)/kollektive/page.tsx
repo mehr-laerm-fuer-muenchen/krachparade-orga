@@ -107,6 +107,7 @@ async function Overview() {
     homeBase: entry.homeBase,
     genres: entry.genres,
     createdLabel: berlinDay.format(entry.createdAt),
+    confirmationMissing: entry.confirmationSentAt === null,
   }));
 
   const windowText = windowLabel("Anmeldung", state, edition.registrationOpensOn, edition.registrationClosesOn);
@@ -280,6 +281,7 @@ function PreregistrationArea({
           contactName: `${entry.contactFirstName} ${entry.contactLastName}`,
           status: entry.status,
           createdLabel: berlinDay.format(entry.createdAt),
+          confirmationMissing: entry.confirmationSentAt === null,
         }))}
       />
 

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PreregistrationForm } from "@/components/collectives/preregistration-form";
 import { PageTitle } from "@/components/placeholder";
-import { getCurrentEdition } from "@/db/editions";
+import { getPublicEdition } from "@/db/editions";
 import { newFormToken } from "@/lib/collectives/form-token";
 import { ORGA_EMAIL } from "@/lib/collectives/options";
 import { retentionEnd } from "@/lib/collectives/retention";
@@ -35,7 +35,7 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 
 async function Preregistration() {
   await connection();
-  const edition = await getCurrentEdition();
+  const edition = await getPublicEdition();
   const today = todayInBerlin(new Date());
   const state = edition
     ? registrationState(

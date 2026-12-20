@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RegistrationForm } from "@/components/collectives/registration-form";
 import { PageTitle } from "@/components/placeholder";
-import { getCurrentEdition } from "@/db/editions";
+import { getPublicEdition } from "@/db/editions";
 import { DEPOSIT_EUR, TUEV_EUR } from "@/lib/collectives/costs";
 import { newFormToken } from "@/lib/collectives/form-token";
 import { ORGA_EMAIL } from "@/lib/collectives/options";
@@ -36,7 +36,7 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 
 async function Registration() {
   await connection();
-  const edition = await getCurrentEdition();
+  const edition = await getPublicEdition();
   const today = todayInBerlin(new Date());
   const state = edition
     ? registrationState({ opensOn: edition.registrationOpensOn, closesOn: edition.registrationClosesOn }, today)
