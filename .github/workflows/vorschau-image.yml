@@ -1,0 +1,62 @@
+name: Vorschau-Image
+
+# Builds the app of a pull request as a Docker image (spec 040, stage 2). This
+# workflow runs code from the PR, so it never sees the Coolify token. The
+# workflow "Vorschau" (vorschau.yml) starts the preview afterwards, always in
+# the version of main. Guide: docs/betrieb/images.md.
+#
+# Switch: repository variable IMAGE_VORSCHAU (an/aus).
+
+on:
+  pull_request:
+    branches: [main]
+
+# A new push to the same PR replaces the older run.
+concurrency:
+  group: vorschau-image-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  image:
+    name: Vorschau bauen
+    # Only branches of this repository: forks and Dependabot get no preview.
+    if: >-
+      vars.IMAGE_VORSCHAU == 'an'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+      # Own package: previews and production never touch each other's images.
+      IMAGE: ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau:pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Code am Commit des PRs holen
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: Image bauen
+        run: |
+          docker build \
+            --build-arg NODE_VERSION="$(cat .node-version)" \
+            --build-arg GIT_SHA="$COMMIT" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$COMMIT" \
+            -t "$IMAGE" .
+
+      - name: Kurztest
+        run: bash scripts/image-test.sh "$IMAGE" "$COMMIT"
+
+      - name: Hochladen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"

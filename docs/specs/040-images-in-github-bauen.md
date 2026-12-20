@@ -1,7 +1,7 @@
 # SPEC 040 – Images in GitHub bauen
 
 Freigabe: ☑
-Go: Chat-Freigabe („fange erst mit der 040 an und dann mit der 039“), 20.12.2026 – Stufe 1; Stufe 2 erst nach der Entscheidung a oder b
+Go: Chat-Freigabe („fange erst mit der 040 an und dann mit der 039“), 20.12.2026 – Stufe 1; Stufe 2: Weg c gewählt am 20.12.2026, Chat-Freigabe zum Bau („bitte bauen“) am 20.12.2026
 Zweig: `agent/040-images-in-github-bauen` · Risikoklasse C (`.github/**`, `next.config.ts`, `src/app/dev/**`, `AGENTS.md`, `agents/**`) · lokal · DB: nein
 
 ## Ziel
@@ -76,20 +76,53 @@ Aufräumen: Die letzten 10 Images von `main` bleiben, ältere löscht der Workfl
 
 ### Stufe 2 · Vorschauen
 
-Eigener PR, frühestens wenn Stufe 1 eine Woche ohne Probleme läuft.
+Eigener PR auf dem Zweig `agent/040-vorschau-images`, frühestens ab dem **27.12.2026**, wenn Stufe 1 eine Woche ohne Probleme läuft. Umgestellt wird wie bei Stufe 1 bis zum 10.01.2027 oder erst nach dem Ende der Anmeldung.
 
-- Bei jedem Commit in einem PR baut GitHub das Image `pr-<Nummer>` und startet über die Coolify-Schnittstelle die Vorschau `https://<Nummer>.preview.krachparade-orga.de`. Beim Schließen des PRs werden Vorschau und Image gelöscht.
-- Nur für Zweige in diesem Repo. Forks und Dependabot bekommen keine Geheimnisse und damit keine Vorschau.
-- Vorschauen bekommen die Demo-Datenbank und 512 MB RAM-Limit.
-- **Entscheidung vorab:** Eine neue Vorschau zu öffnen braucht in Coolify einen Token mit **Schreibrecht**, der nur fürs Deployen reicht nicht. Wer auf einen Zweig pushen darf, käme über einen geänderten Workflow an ihn heran und könnte damit auch Production in Coolify verändern. Möglichkeiten:
-  - **a)** Vorschauen bauen weiter auf dem Server, höchstens eine gleichzeitig. Kein neues Risiko, aber weiter Builds auf dem Server.
-  - **b)** Eigenes Coolify-Team nur für Vorschauen. Vorher prüfen, dass ein Token aus diesem Team nicht an die Production-App kommt.
-- Empfehlung: **b**, wenn die Trennung nachweislich funktioniert, sonst **a**.
+**Entscheidung (Chat, 20.12.2026): Weg c.** Der PR baut nur das Image. Ein zweiter Workflow, der immer in der Fassung von `main` läuft, startet die Vorschau. Verworfen:
+
+- **a)** Vorschauen weiter auf dem Server bauen. Bleibt der Rückfall, falls der Test in B6 scheitert.
+- **b)** Eigenes Coolify-Team für Vorschauen. Beide Teams bräuchten Zugriff auf denselben Server, das trennt Production nicht wirklich ab.
+
+**Warum zwei Workflows:** Eine Vorschau zu öffnen oder ihr Image zu wechseln braucht in Coolify (geprüft im Quellcode von v4.7.13) einen Token mit **Schreibrecht**, sie zu löschen zusätzlich das **Löschrecht**. Tokens gelten in Coolify für das ganze Team, also auch für Production. Deshalb darf kein Code aus einem PR an diesen Token kommen.
+
+#### B6 · Vorschau-App in Coolify (von Hand, Entwickler:in)
+
+1. Neue App vom Typ „Docker Image“, Name `Krachparade Orga (Vorschauen)`, Image `ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga-vorschau`, Port 3000, RAM-Limit 512 MB. Sie bekommt **nur Demo-Werte**, auch im Production-Bereich der Variablen. So kann keine Vorschau echte Werte erben.
+2. Domain `https://preview.krachparade-orga.de`, Vorlage für Vorschauen `{{pr_id}}.preview.krachparade-orga.de`. Die App selbst wird nie gestartet. Die Domain muss trotzdem eingetragen sein, sonst bekommen neue Vorschauen keine Adresse.
+3. Coolify-Token mit `write`, `deploy` und `delete`, gültig 1 Jahr. Er liegt als `COOLIFY_VORSCHAU_TOKEN` im neuen GitHub-Environment `vorschau`, das **nur `main`** nutzen darf. Dort liegen auch die Coolify-Adresse und die ID der Vorschau-App.
+4. **Zuerst testen:** Mit einem Image von Hand eine Vorschau öffnen, aktualisieren und löschen. Klappt das nicht, wird nicht weitergebaut und es bleibt bei a.
+
+#### B7 · Workflow „Vorschau-Image“ (läuft im PR)
+
+- Startet bei jedem Commit in einem PR gegen `main`. Nur für Zweige in diesem Repo. Forks und Dependabot werden übersprungen.
+- Baut das Image, macht den Kurztest aus B3 und lädt es als `pr-<Nummer>-<Commit>` in das **eigene Paket** `krachparade-orga-vorschau`. So kommen sich Vorschau- und Production-Images beim Hochladen und Aufräumen nicht in die Quere.
+- Kein Coolify-Token, kein Environment. Ein neuer Commit bricht den älteren Lauf ab.
+
+#### B8 · Workflow „Vorschau“ (läuft immer in der Fassung von `main`)
+
+- **Starten:** über `workflow_run`, sobald „Vorschau-Image“ grün ist. Er führt keinen Code aus dem PR aus und lädt keine Dateien daraus. Nummer und Commit holt er aus der GitHub-Schnittstelle und prüft: nur Ziffern, PR ist offen, Zweig liegt in diesem Repo, Commit ist der neueste im PR. Dann ruft er Coolify auf.
+- **Prüfen:** Wartet höchstens 5 Minuten, bis unter `https://<Nummer>.preview.krachparade-orga.de/login` die richtige Commit-Nummer steht. Das Ergebnis erscheint im PR als Status „Vorschau“ mit Link. Er ist keine Pflicht-Prüfung.
+- **Aufräumen:** über `pull_request_target` (nur `closed`), ebenfalls ohne Code aus dem PR. Löscht Vorschau und Images des PRs. Gibt es keine Vorschau, ist das kein Fehler.
+- Starten und Löschen desselben PRs laufen nie gleichzeitig. Ein Lauf, der nach dem Schließen drankommt, startet nichts mehr.
+- Schalter: Repository-Variable `IMAGE_VORSCHAU` (`an`/`aus`). Bei `aus` passiert nichts.
+
+#### B9 · Umstellung und Doku
+
+1. Mergen. Den Schalter `IMAGE_VORSCHAU` gibt es noch nicht, es passiert also nichts. In der alten App die offenen Vorschauen löschen und die Preview Deployments abschalten, sonst streiten sich zwei Apps um dieselbe Adresse.
+2. `IMAGE_VORSCHAU=an`, mit einem Test-PR einmal öffnen, neuen Commit schicken und schließen. Das neue Paket nach dem ersten Upload in GitHub auf öffentlich stellen.
+3. Nach zwei Wochen kann die alte App weg.
+4. `docs/betrieb/images.md`, README und `AGENTS.md` (Abschnitte 0 und 11) anpassen. In der Anleitung zu Stufe 1 ergänzen: Die alte App braucht nach dem Umzug die Domain `https://preview.krachparade-orga.de`, solange sie Vorschauen baut. Das Rate-Limit in `anmeldung-spamschutz.md` gilt auch für `www`.
+
+#### Grenzen
+
+- Wer auf Zweige pushen darf, kann über einen geänderten Workflow auch Images im Paket von Production überschreiben. Das gilt schon seit Stufe 1 und ändert sich hier nicht.
+- In der Vorschau läuft weiter ungeprüfter Code aus dem PR auf dem Server, wie bisher. Er sieht nur die Demo-Datenbank.
 
 ### Rückweg
 
 - **Fehlerhafte Version:** In Coolify beim Image statt `main` den Namen `sha-<voriger Commit>` eintragen und neu starten. Danach den Fehler per PR beheben und zurück auf `main` stellen.
 - **Umstellung klappt nicht:** Domain zurück auf die alte App, Service-Name in `ratelimit.yaml` zurück.
+- **Vorschauen klappen nicht:** `IMAGE_VORSCHAU` auf `aus`, in der alten App die Preview Deployments wieder einschalten.
 - Das Schema wird nie zurückgedreht. Das ist unkritisch, weil es nur hinzufügende Änderungen gibt.
 
 ### Tests
@@ -118,8 +151,12 @@ keiner
 
 **Stufe 2**
 
-10. Die Entscheidung a oder b ist getroffen und in dieser Spec eingetragen.
-11. Bei b: Ein PR bekommt seine Vorschau ohne Build auf dem Server, und beim Schließen verschwinden Vorschau und Image.
+10. Die Entscheidung ist getroffen und in dieser Spec eingetragen (Weg c).
+11. Ein PR bekommt seine Vorschau ohne Build auf dem Server. Ein neuer Commit aktualisiert sie, beim Schließen verschwinden Vorschau und Images.
+12. Kein Workflow, der Code aus einem PR ausführt, hat Zugriff auf den Coolify-Token. Ein Test-PR, der das Environment `vorschau` anfordert, wird von GitHub abgelehnt.
+13. PRs aus Forks lösen weder Image noch Vorschau aus.
+14. Der Status „Vorschau“ im PR wird nur grün, wenn der richtige Commit läuft.
+15. Vorschauen haben nur Demo-Werte, Production läuft bei allen Tests unverändert weiter.
 
 ## Deploy
 
