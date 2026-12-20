@@ -65,7 +65,7 @@ function countdownText(days: number): RegExp | string {
 
 async function setDDay(page: Page, value: string) {
   await page.getByLabel("Datum der Krachparade", { exact: true }).fill(value);
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Datum der Krachparade gespeichert.")).toBeVisible();
 }
 

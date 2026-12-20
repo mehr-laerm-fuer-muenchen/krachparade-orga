@@ -1,5 +1,4 @@
 import nodemailer from "nodemailer";
-import { ORGA_EMAIL } from "@/lib/collectives/options";
 import { mailConfig } from "./config";
 
 // Spec 032: sends one mail (plain text, spec 037: optionally with HTML) over SMTP (Gmail in production, Mailpit
@@ -9,6 +8,8 @@ import { mailConfig } from "./config";
 export type OutgoingMail = {
   to: string;
   cc?: string | null;
+  /** Contact address of the collective (spec 042); the sending domain receives no mail. */
+  replyTo: string;
   subject: string;
   text: string;
   /** Spec 037: HTML part; `text` stays as the fallback. */
@@ -44,8 +45,7 @@ export async function sendMail(mail: OutgoingMail): Promise<boolean> {
     });
     await transport.sendMail({
       from: config.from,
-      // Replies go to the orga mailbox; the sending domain receives no mail.
-      replyTo: ORGA_EMAIL,
+      replyTo: mail.replyTo,
       to: mail.to,
       cc: mail.cc ?? undefined,
       subject: mail.subject,

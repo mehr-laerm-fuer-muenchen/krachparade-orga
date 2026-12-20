@@ -10,11 +10,12 @@ export const getCurrentEdition = cache(async (): Promise<Edition | undefined> =>
   return edition;
 });
 
-/** Call `updateTag` with this after changing the D-Day or a window of an edition. */
+/** Call `updateTag` with this after changing the name, the D-Day or a window of an edition. */
 export const PUBLIC_EDITION_TAG = "edition";
 
 export type PublicEdition = Pick<
   Edition,
+  | "name"
   | "dDay"
   | "registrationOpensOn"
   | "registrationClosesOn"
@@ -34,6 +35,7 @@ export async function getPublicEdition(): Promise<PublicEdition | null> {
   cacheTag(PUBLIC_EDITION_TAG);
   const [edition] = await db
     .select({
+      name: editions.name,
       dDay: editions.dDay,
       registrationOpensOn: editions.registrationOpensOn,
       registrationClosesOn: editions.registrationClosesOn,

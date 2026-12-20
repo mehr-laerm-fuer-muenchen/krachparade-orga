@@ -4,20 +4,24 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { logout } from "@/actions/auth";
 import { getCurrentMember } from "@/components/current-member";
+import { EditionName } from "@/components/edition-name";
 import { PageTitle } from "@/components/placeholder";
-import { DDayForm, InviteForm, MemberActionButton } from "@/components/settings/forms";
+import { DDayForm, EditionNameForm, InviteForm, MemberActionButton } from "@/components/settings/forms";
+import { BrandingForm } from "@/components/settings/branding-form";
 import { ThemeSwitch } from "@/components/settings/theme-switch";
 import { BugIcon } from "@/components/feedback-button";
+import { getBranding } from "@/db/branding";
 import { getCurrentEdition } from "@/db/editions";
 import { countNewFeedback } from "@/db/feedback";
 import { listMembers } from "@/db/members";
 import type { Edition, Member } from "@/db/schema";
 import { isAdminEmail, parseAdminEmails } from "@/lib/access";
+import { eventDative, formsReady, type Branding, type EventWord } from "@/lib/branding";
 import { DOCS_URL } from "@/lib/docs-url";
 import { newFeedbackText } from "@/lib/feedback/count";
 
 export const metadata: Metadata = {
-  title: "Einstellungen – Krachparade Orga",
+  title: "Einstellungen",
 };
 
 export default function SettingsPage() {
@@ -36,7 +40,9 @@ export default function SettingsPage() {
           href="/krachparade"
           className="flex min-h-11 items-center justify-between rounded-md border border-line bg-surface px-4 text-base font-medium"
         >
-          Krachparade – Ablauf &amp; Rollen
+          <span className="min-w-0 truncate">
+            <EditionName /> – Ablauf &amp; Rollen
+          </span>
           <span aria-hidden className="text-muted">
             ›
           </span>
@@ -147,17 +153,54 @@ const SECTION = "flex flex-col gap-4 rounded-md border border-line bg-surface p-
  */
 async function SettingsSections() {
   const viewer = await getCurrentMember();
-  const [edition, people] = await Promise.all([getCurrentEdition(), listMembers()]);
+  const [edition, people, branding] = await Promise.all([getCurrentEdition(), listMembers(), getBranding()]);
   return (
     <>
-      <EditionSection edition={edition} canEdit={viewer.isAdmin} />
+      <EditionSection edition={edition} event={branding.event} canEdit={viewer.isAdmin} />
+      {viewer.isAdmin ? <BrandingSection branding={branding} /> : null}
       <PeopleSection people={people} viewerId={viewer.id} isAdmin={viewer.isAdmin} />
       <WorkingGroupsSection />
     </>
   );
 }
 
-function EditionSection({ edition, canEdit }: { edition: Edition | undefined; canEdit: boolean }) {
+/** Spec 042: only for admins; everyone sees the result anyway. */
+function BrandingSection({ branding }: { branding: Branding }) {
+  return (
+    <section aria-labelledby="kollektiv" className={SECTION}>
+      <h2 id="kollektiv" className="text-lg font-semibold">
+        Euer Kollektiv
+      </h2>
+      {formsReady(branding) ? null : (
+        <p className="rounded-md border border-status-warn px-4 py-3">
+          Anmeldung und Voranmeldung bleiben geschlossen, bis hier eine Kontaktadresse und euer Datenschutztext stehen.
+        </p>
+      )}
+      <BrandingForm branding={branding} />
+      <p className="text-sm text-muted">
+        Euer Logo: Betreibt ihr die App selbst, tauscht die Datei <code>public/mlfm-logo.png</code> aus.{" "}
+        <a
+          href={`${DOCS_URL}selbst-einrichten/betrieb#logo`}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-primary underline underline-offset-2"
+        >
+          So geht’s
+        </a>
+      </p>
+    </section>
+  );
+}
+
+function EditionSection({
+  edition,
+  event,
+  canEdit,
+}: {
+  edition: Edition | undefined;
+  event: EventWord;
+  canEdit: boolean;
+}) {
   return (
     <section aria-labelledby="ausgabe" className={SECTION}>
       <h2 id="ausgabe" className="text-lg font-semibold">
@@ -165,12 +208,9 @@ function EditionSection({ edition, canEdit }: { edition: Edition | undefined; ca
       </h2>
       {edition ? (
         <>
-          <p>
-            <span className="text-muted">Name: </span>
-            <span className="font-medium">{edition.name}</span>
-          </p>
+          <EditionNameForm name={edition.name} canEdit={canEdit} />
           <DDayForm dDay={edition.dDay} canEdit={canEdit} />
-          <p className="text-muted">Ab R1 rechnen sich alle Meilensteine rückwärts ab der Krachparade neu.</p>
+          <p className="text-muted">Ab R1 rechnen sich alle Meilensteine rückwärts ab {eventDative(event)} neu.</p>
         </>
       ) : (
         <p className="text-muted">Noch keine aktuelle Ausgabe angelegt.</p>
@@ -181,7 +221,7 @@ function EditionSection({ edition, canEdit }: { edition: Edition | undefined; ca
           disabled
           className="min-h-11 rounded-md border border-line-strong px-4 font-medium text-muted opacity-60"
         >
-          Vorlage für KP28 erzeugen
+          Vorlage für die nächste Ausgabe erzeugen
         </button>
         <span className="text-xs text-muted">ab R4</span>
       </div>

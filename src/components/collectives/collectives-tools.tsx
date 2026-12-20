@@ -2,6 +2,8 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { DateInput } from "@/components/date-input";
+import { useEventWord } from "@/components/event-context";
+import { eventDative } from "@/lib/branding";
 import {
   deleteAllPreregistrations,
   deleteAllRegistrations,
@@ -158,6 +160,7 @@ export function DeleteAllRegistrations({
   kind?: CollectiveFormKind;
 }) {
   const { nounPlural, deleteAll } = KIND[kind];
+  const event = useEventWord();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -178,11 +181,11 @@ export function DeleteAllRegistrations({
     <div className="flex flex-col gap-2">
       <h3 className="font-semibold">Alle {nounPlural} löschen</h3>
       {!allowed ? (
-        <p className="text-sm text-muted">Geht erst ab dem {allowedFromLabel} (3 Monate nach der Krachparade).</p>
+        <p className="text-sm text-muted">Geht erst ab dem {allowedFromLabel} (3 Monate nach {eventDative(event)}).</p>
       ) : confirming ? (
         <div role="alertdialog" aria-label="Löschen bestätigen" className="flex flex-col gap-2 rounded-md border border-status-late p-3">
           <p>
-            Alle {count} {nounPlural} der Krachparade 2027 endgültig löschen? Exportiere vorher die CSV, falls du sie
+            Alle {count} {nounPlural} endgültig löschen? Exportiere vorher die CSV, falls du sie
             brauchst.
           </p>
           <div className="flex flex-wrap gap-2">

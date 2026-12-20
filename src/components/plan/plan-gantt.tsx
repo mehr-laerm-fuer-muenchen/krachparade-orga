@@ -5,6 +5,7 @@ import type { Status } from "@/components/status-pill";
 // Relative imports for runtime code (as in src/lib/): Vitest renders this
 // component and does not resolve the "@/" alias.
 import { formatRelativeDay } from "../../lib/dday";
+import { useEventWord } from "../event-context";
 import {
   buildRows,
   elbowPath,
@@ -23,7 +24,6 @@ import {
 } from "../../lib/gantt-layout";
 import { dayToDate } from "../../lib/plan-days";
 import { dragChanges, dragDays, isDrag, previewPlan, type DragMode } from "../../lib/plan-drag";
-import { D_DAY_NAME } from "../../lib/plan-edit";
 import type { PlanInput } from "../../lib/plan-engine";
 import { barLabel } from "../../lib/plan-status";
 import { formatProgress, type TodoProgress } from "../../lib/todo-progress";
@@ -139,6 +139,7 @@ export function PlanGantt({
   windows = true,
   dayPlan,
 }: PlanGanttProps) {
+  const { name: dDayName } = useEventWord();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   // A press that turned into a drag must not select on the following click.
@@ -238,7 +239,7 @@ export function PlanGantt({
   const months = monthTicks(range, dDay);
   const weeks = weekTicks(range, dDay);
   // Calendar week labels that would sit under the "Heute" or "D-Day" label are left out.
-  const dayLabels = [dayLabelBox(x(today), "Heute", "left"), dayLabelBox(x(0), D_DAY_NAME, "right")];
+  const dayLabels = [dayLabelBox(x(today), "Heute", "left"), dayLabelBox(x(0), dDayName, "right")];
   const weekLabelFree = (day: number, label: string) => {
     const box = { left: x(day) + 3, right: x(day) + 3 + label.length * CHAR_WIDTH };
     return !dayLabels.some((dayLabel) => overlaps(box, dayLabel));
@@ -377,7 +378,7 @@ export function PlanGantt({
 
           {/* Today and D-Day over the whole height, labels with a background. */}
           <DayLine x={x(today)} height={height} label="Heute" side="left" className="stroke-accent" strokeWidth={2} />
-          <DayLine x={x(0)} height={height} label={D_DAY_NAME} side="right" className="stroke-primary" dashed />
+          <DayLine x={x(0)} height={height} label={dDayName} side="right" className="stroke-primary" dashed />
 
           {/* Dependencies of the selected element. */}
           {selected ? (
@@ -675,6 +676,7 @@ function NameRow({
   onSelect: (id: string) => void;
   onToggleLane: (laneKey: string) => void;
 }) {
+  const event = useEventWord();
   const focus = "focus-visible:outline-offset-[-2px]";
   if (row.type === "lane") {
     return (
@@ -727,7 +729,7 @@ function NameRow({
         </span>
       ) : null}
       <span className="shrink-0 text-xs text-muted tabular-nums">
-        {formatRelativeDay(dayToDate(element.start, dDay), dDay)}
+        {formatRelativeDay(dayToDate(element.start, dDay), dDay, event)}
       </span>
     </button>
   );

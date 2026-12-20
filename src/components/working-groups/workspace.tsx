@@ -7,6 +7,7 @@ import { setTodoDone } from "@/actions/meetings";
 import { deleteNote, deleteTodo, updateNote } from "@/actions/plan";
 import { joinWorkingGroup, leaveWorkingGroup } from "@/actions/working-groups";
 import { BackLink } from "@/components/back-link";
+import { useEventWord } from "@/components/event-context";
 import { FieldError } from "@/components/field-error";
 import { ItemKindBadge } from "@/components/item-kind-badge";
 import { NoteHistory, type NoteSave } from "@/components/note-history";
@@ -21,6 +22,7 @@ import { useSaveStatus } from "@/components/save-status";
 import { TickBox } from "@/components/tick-box";
 import type { AkAttentionItem, AkGroup, AkMeetingTodo, AkOngoingTodo, LoadedAkWorkspace } from "@/db/ak-workspace";
 import { areaProgress, termDay } from "@/lib/ak-workspace";
+import type { EventWord } from "@/lib/branding";
 import { formatRelativeDay } from "@/lib/dday";
 import type { PlanViewElement } from "@/lib/gantt-layout";
 import { dateToDay, dayToDate } from "@/lib/plan-days";
@@ -77,9 +79,9 @@ function dayMonth(date: string): string {
 }
 
 /** "Meilenstein · Mi 17.02. (80 T vorher) · Kim Brenner", optionally with the department first. */
-function elementMeta(element: PlanViewElement, dDay: string, withDepartment: boolean): string {
+function elementMeta(element: PlanViewElement, dDay: string, withDepartment: boolean, event: EventWord): string {
   const date = dayToDate(termDay(element), dDay);
-  const term = `${element.kind === "milestone" ? "" : "bis "}${formatWeekdayShort(date)} (${formatRelativeDay(date, dDay)})`;
+  const term = `${element.kind === "milestone" ? "" : "bis "}${formatWeekdayShort(date)} (${formatRelativeDay(date, dDay, event)})`;
   return [
     withDepartment ? element.departmentName : null,
     element.kind === "milestone" ? "Meilenstein" : "Vorgang",
@@ -273,6 +275,7 @@ function ElementList({ elements, cards, withDepartment, label }: {
   withDepartment: (element: PlanViewElement) => boolean;
   label: string;
 }) {
+  const event = useEventWord();
   return (
     <ul aria-label={label} className="flex flex-col gap-2">
       {elements.map((element) => {
@@ -282,7 +285,7 @@ function ElementList({ elements, cards, withDepartment, label }: {
             key={element.id}
             element={full}
             full={full}
-            meta={elementMeta(full, cards.dDay, withDepartment(full))}
+            meta={elementMeta(full, cards.dDay, withDepartment(full), event)}
             today={cards.today}
             dDay={cards.dDay}
             ticks={cards.ticks}

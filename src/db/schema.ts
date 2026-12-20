@@ -10,6 +10,29 @@ export const appMeta = pgTable("app_meta", {
   value: text("value").notNull(),
 });
 
+/**
+ * Names, contact address and privacy text of the collective that runs this
+ * app (spec 042), one row at most. Without it DEFAULT_BRANDING applies.
+ */
+export const appSettings = pgTable(
+  "app_settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    appName: text("app_name").notNull(),
+    orgName: text("org_name").notNull(),
+    eventName: text("event_name").notNull(),
+    eventArticle: text("event_article").notNull(),
+    contactEmail: text("contact_email"),
+    imprintUrl: text("imprint_url"),
+    privacyText: text("privacy_text"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("app_settings_one_row", sql`${table.id} = 1`),
+    check("app_settings_event_article", sql`${table.eventArticle} in ('die', 'der', 'das')`),
+  ]
+);
+
 /** People of the core team who may sign in (spec 002). `email` is lower case. */
 export const members = pgTable("members", {
   id: uuid("id").primaryKey().defaultRandom(),

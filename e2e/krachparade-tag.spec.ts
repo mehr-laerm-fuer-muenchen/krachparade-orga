@@ -24,7 +24,7 @@ async function devLogin(page: Page, name: string) {
 
 async function openDay(page: Page, path = "/krachparade") {
   await page.goto(path);
-  await expect(page.getByRole("heading", { level: 1, name: /^Krachparade · / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Krachparade.* · / })).toBeVisible();
   await expect(page.getByText(/^Lade .+ …$/).filter({ visible: true })).toHaveCount(0);
 }
 
@@ -289,7 +289,7 @@ test.describe("Tag der Krachparade", () => {
 
     // Access: "Mehr" → "Krachparade – Ablauf & Rollen".
     await page.getByRole("navigation", { name: "Navigation" }).getByRole("link", { name: "Mehr" }).click();
-    await page.getByRole("link", { name: "Krachparade – Ablauf & Rollen" }).click();
+    await page.getByRole("link", { name: /^Krachparade.* – Ablauf & Rollen$/ }).click();
     await expect(page).toHaveURL(/\/krachparade$/);
     await openDay(page);
 

@@ -13,7 +13,7 @@ import { departmentLabel, groupDepartmentOptions, toDepartmentOptions } from "@/
 import { filterDecisions } from "@/lib/protocol-rules";
 
 export const metadata: Metadata = {
-  title: "Beschlüsse – Krachparade Orga",
+  title: "Beschlüsse",
 };
 
 export default function DecisionsPage({ searchParams }: PageProps<"/protokolle/beschluesse">) {

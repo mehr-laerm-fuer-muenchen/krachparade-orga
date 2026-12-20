@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_EVENT } from "../branding";
 import {
-  ATTENDANCE_REQUIRED,
+  attendanceRequired,
   CONCRETE_INVITATION,
   GENERAL_INVITATION,
   escapeHtml,
@@ -56,8 +57,8 @@ describe("preregistrationMail", () => {
   it("says that attending the Vortreffen is required, with and without a date", () => {
     for (const event of [NO_EVENT, EVENT]) {
       const mail = preregistrationMail(PERSON, "2027-05-08", event);
-      expect(mail.text).toContain(ATTENDANCE_REQUIRED);
-      expect(mail.html).toContain(escapeHtml(ATTENDANCE_REQUIRED));
+      expect(mail.text).toContain(attendanceRequired(DEFAULT_EVENT));
+      expect(mail.html).toContain(escapeHtml(attendanceRequired(DEFAULT_EVENT)));
       expect(mail.text + mail.html).not.toContain("Location-Treffen");
     }
   });
@@ -88,6 +89,19 @@ describe("preregistrationMail", () => {
     expect(html).toContain("#0f3a2d");
     expect(html).toContain("#ff6fa0");
     expect(html).not.toMatch(/<img|<link|@import|https?:\/\//);
+  });
+
+  it("uses the names of another collective, escaped", () => {
+    const mail = preregistrationMail(PERSON, "2027-05-08", EVENT, {
+      orgName: "Bass & Beispiel",
+      event: { name: "Sommerfest", article: "das" },
+      contactEmail: "orga@example.org",
+    });
+    expect(mail.subject).toBe("Eure Voranmeldung zum Sommerfest 08.05.2027: Testkollektiv Vorlauf");
+    expect(mail.replyTo).toBe("orga@example.org");
+    expect(mail.text).toContain("Teilnahme am Sommerfest");
+    expect(mail.html).toContain("Bass &amp; Beispiel");
+    expect(`${mail.text}${mail.html}`).not.toMatch(/Krachparade|Mehr Lärm|muenchen@/);
   });
 
   it("never contains a phone number", () => {

@@ -20,7 +20,7 @@ import { readModel, resolveView, type MeetingView } from "@/lib/protocol-read";
 import { canDeleteMeeting, isItemKind, type MeetingStatus } from "@/lib/protocol-rules";
 
 export const metadata: Metadata = {
-  title: "Treffen – Krachparade Orga",
+  title: "Treffen",
 };
 
 // The meeting id is only known at request time, so the header and tab bar

@@ -6,6 +6,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { revalidateMyTasks } from "@/actions/revalidate-my-tasks";
 import { auth } from "@/auth";
+import { getBranding } from "@/db/branding";
 import { getCurrentEdition } from "@/db/editions";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
@@ -22,6 +23,7 @@ import {
   type Member,
 } from "@/db/schema";
 import { ONGOING_LOCKED } from "@/lib/ak-workspace";
+import { eventOn, type EventWord } from "@/lib/branding";
 import { todayInBerlin } from "@/lib/dday";
 import { dateToDay, dayToDate } from "@/lib/plan-days";
 import {
@@ -170,6 +172,8 @@ function isFailure(value: object): value is Failure {
 }
 
 type ElementContext = Context & {
+  /** What the D-Day is called (spec 042), for the history texts. */
+  event: EventWord;
   plan: LoadedPlan;
   element: LoadedPlanElement;
   conflict: PlanConflict | null;
@@ -213,7 +217,7 @@ async function loadElementContext(elementId: unknown, seenUpdatedAt: unknown): P
     .limit(1);
   if (!row) return fail(ELEMENT_NOT_FOUND);
   const conflict = row.updatedAt.getTime() !== new Date(seen.data).getTime() ? { by: row.updatedByName } : null;
-  return { ...context, plan, element, conflict };
+  return { ...context, plan, element, conflict, event: (await getBranding()).event };
 }
 
 /** The element exists in the current edition (for to-dos and notes). */
@@ -331,7 +335,8 @@ async function saveElementPatch(context: ElementContext, patch: ElementPatch, na
   const summaries = changeSummaries(
     snapshotOf(before, context.plan.links),
     snapshotOf({ ...before, ...statePatch }, context.plan.links),
-    names ?? elementNames(context.plan)
+    names ?? elementNames(context.plan),
+    { event: context.event }
   );
   if (summaries.length === 0) return { ok: true as const, conflict: context.conflict };
 
@@ -389,7 +394,7 @@ async function saveEngineChanges(
       snapshotOf(before, plan.links),
       snapshotOf({ ...before, ...values }, plan.links),
       names,
-      element.id === moved.id ? { previousStart } : { movedWith: moved.name }
+      { event: context.event, ...(element.id === moved.id ? { previousStart } : { movedWith: moved.name }) }
     );
     queries.push(
       db
@@ -423,7 +428,9 @@ function linkHistoryQueries(
   const queries: BatchItem<"pg">[] = [touchQuery(ids, context.actor.id, now)];
   for (const id of ids) {
     const state = stateOf(context.plan.elements.find((element) => element.id === id)!);
-    const summaries = changeSummaries(snapshotOf(state, context.plan.links), snapshotOf(state, linksAfter), names);
+    const summaries = changeSummaries(snapshotOf(state, context.plan.links), snapshotOf(state, linksAfter), names, {
+      event: context.event,
+    });
     if (summaries.length > 0) queries.push(historyQuery(id, context.actor.id, summaries, now));
   }
   return queries;
@@ -528,7 +535,8 @@ export async function createElement(input: z.input<typeof createInput>): Promise
     const summaries = changeSummaries(
       snapshotOf(state, plan.links),
       snapshotOf(state, [...plan.links, link]),
-      names
+      names,
+      { event: (await getBranding()).event }
     );
     queries.push(touchQuery([successor.id], context.actor.id, now));
     queries.push(historyQuery(successor.id, context.actor.id, summaries, now));
@@ -791,7 +799,7 @@ export async function setFixedDate(elementId: string, date: string, seenUpdatedA
   const parsed = dateInput.safeParse(date);
   if (!parsed.success) return fail(firstMessage(parsed.error));
   if (Math.abs(dateToDay(parsed.data, context.plan.dDay)) > MAX_DAYS) {
-    return fail("Bitte ein Datum näher an der Krachparade wählen.");
+    return fail(`Bitte ein Datum näher ${eventOn(context.event)} wählen.`);
   }
   const failure = fixedFailure(context);
   if (failure) return failure;

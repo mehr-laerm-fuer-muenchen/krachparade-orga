@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
+import { RequestTime } from "@/components/branding";
 import { InlineScript } from "@/components/inline-script";
 import { ThemeSync } from "@/components/theme-sync";
+import { getBranding } from "@/db/branding";
+import { eventGenitive } from "@/lib/branding";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -13,11 +16,15 @@ const interTight = Inter_Tight({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Krachparade Orga",
-  description: "Planungs-App der Kern-Orga der Krachparade",
-  robots: { index: false, follow: false },
-};
+/** Spec 042: pages only set their own title, the name of the app is added here. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { appName, event } = await getBranding();
+  return {
+    title: { default: appName, template: `%s – ${appName}` },
+    description: `Planungs-App der Kern-Orga ${eventGenitive(event)}`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   // Lets the header and tab bar reach into the safe areas (notch, home bar).
@@ -33,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col font-sans">
         <ThemeSync />
+        <RequestTime />
         {children}
       </body>
     </html>

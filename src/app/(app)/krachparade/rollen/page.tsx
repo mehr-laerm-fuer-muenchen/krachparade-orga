@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentMember } from "@/components/current-member";
 import { DayHeader } from "@/components/day/day-header";
 import { DayRoles } from "@/components/day/day-roles";
+import { EditionName } from "@/components/edition-name";
 import { PageTitle } from "@/components/placeholder";
 import { loadDayOptions, loadDayPlan } from "@/db/day-plan";
 import { getCurrentEdition } from "@/db/editions";
 
-export const metadata: Metadata = {
-  title: "Krachparade · Rollen – Krachparade Orga",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const edition = await getCurrentEdition();
+  return { title: `${edition?.name ?? "Tagesablauf"} · Rollen` };
+}
 
 const NOTICE = "rounded-md border border-line bg-surface px-4 py-3 text-muted";
 
@@ -19,7 +23,9 @@ export default function KrachparadeRolesPage() {
       <Suspense
         fallback={
           <>
-            <PageTitle>Krachparade</PageTitle>
+            <PageTitle>
+              <EditionName />
+            </PageTitle>
             <p className="text-muted">Lade Rollen …</p>
           </>
         }
@@ -37,7 +43,7 @@ async function Roles() {
   if (!edition) {
     return (
       <>
-        <PageTitle>Krachparade</PageTitle>
+        <PageTitle>Tagesablauf</PageTitle>
         <p className={NOTICE}>Noch keine aktuelle Ausgabe angelegt.</p>
       </>
     );
@@ -46,7 +52,7 @@ async function Roles() {
   const [plan, options] = await Promise.all([loadDayPlan(edition.id), loadDayOptions(edition.id)]);
   return (
     <>
-      <DayHeader dDay={edition.dDay} plan={plan} active="rollen" />
+      <DayHeader name={edition.name} dDay={edition.dDay} plan={plan} active="rollen" />
       <DayRoles roles={plan.roles} people={options.people} groups={options.groups} />
     </>
   );

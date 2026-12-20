@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { DayPlanLink } from "@/components/day/day-plan-link";
+import { useEventWord } from "@/components/event-context";
 import { TickBox } from "@/components/tick-box";
 import { weekAgenda, type AgendaEntry, type PlanTodoView, type PlanViewElement } from "@/lib/gantt-layout";
 import { windowText } from "@/lib/plan-status";
@@ -179,13 +180,14 @@ export function PlanWeekList({
   /** Spec 030: show "Ablauf am Tag ansehen" in the week of the Krachparade (or on top). */
   dayLink?: boolean;
 }) {
+  const event = useEventWord();
   const [mineOnly, setMineOnly] = useState(false);
   const [weeks, setWeeks] = useState(PAGE_WEEKS);
   // Opened cards and put-off hints, only for this page visit (spec 016).
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [hintHidden, setHintHidden] = useState<ReadonlySet<string>>(() => new Set());
   const noGroups = mineOnly && myGroupIds.length === 0;
-  const agenda = weekAgenda({ dDay, elements }, today, { weeks, myGroupIds: mineOnly ? myGroupIds : null });
+  const agenda = weekAgenda({ dDay, elements }, today, { weeks, myGroupIds: mineOnly ? myGroupIds : null }, event);
   // Day 0 is the Krachparade: the link sits in its week, or on top if that week is not shown.
   const isDayWeek = (monday: number) => monday <= 0 && 0 <= monday + 6;
   const dayWeekShown = agenda.weeks.some((week) => isDayWeek(week.monday));

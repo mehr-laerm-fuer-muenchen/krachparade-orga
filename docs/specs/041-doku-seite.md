@@ -73,8 +73,8 @@ Kurz und ohne Grundlagen: Voraussetzungen, Befehle am Stück, Tabelle aller Umge
 ### Grenzen, die offen in der Anleitung stehen
 
 - **Server braucht Neon:** Die App spricht nur das HTTP-Protokoll von Neon. Ein normales Postgres reicht auf einem Server nicht.
-- **Name und Logo** sind fest auf Krachparade und Mehr Lärm für München eingestellt, ebenso Referate, AKs und das Startdatum. Das Datum ist in den Einstellungen änderbar.
-- **Öffentliche Anmeldeformulare nicht benutzen:** Antworten auf die Bestätigungsmails gehen an das Postfach von Mehr Lärm für München, und die Datenschutzseite nennt die Initiative als Betreiberin. Ohne Turnstile-Schlüssel nimmt die App mit `APP_ENV=production` keine Anmeldungen an; so bleibt es in der Anleitung.
+- **Startdaten:** AKs, Aufgabenbereiche und Plan beginnen im Echtbetrieb mit unserer Vorlage. Namen, Kontakt und Datenschutztext sind seit Spec 042 einstellbar, das Logo wird als Datei getauscht.
+- **Öffentliche Anmeldeformulare** passen nur zu einer Demo mit Wagen. Sie bleiben zu, bis Kontaktadresse und Datenschutztext eingetragen sind (Spec 042), und brauchen Turnstile-Schlüssel.
 - **Datenschutz:** Wer die App betreibt, ist selbst für die gespeicherten Daten verantwortlich.
 - **Nur x86-Server (amd64).** Macs mit Apple-Chip führen das Image über die Emulation von Docker Desktop aus.
 - **Alte Images:** Nur die letzten 10 Versionen bleiben abrufbar.
@@ -97,12 +97,20 @@ Kurz und ohne Grundlagen: Voraussetzungen, Befehle am Stück, Tabelle aller Umge
 - `/einstellungen`: Link „Doku: So funktioniert die App“, öffnet in einem neuen Tab.
 - Klicktest in `e2e/`: Link ist da und zeigt auf die richtige Adresse. Er ruft die Doku-Seite nicht auf.
 
+### B9 · Name der Ausgabe ändern (Wunsch im Chat, 20.12.2026)
+
+- Admins ändern unter **Einstellungen → Ausgabe** den Namen (1 bis 60 Zeichen), alle anderen sehen ihn nur. Der Server prüft Recht und Eingabe.
+- Der Menüpunkt „Krachparade“, der Eintrag unter „Mehr“ am Handy und die Überschrift des Tagesablaufs zeigen diesen Namen. Die Adresse `/krachparade` bleibt.
+- Der Seed sucht die aktuelle Ausgabe nicht mehr über den Namen, sonst legt er nach dem Umbenennen eine zweite an.
+- Klicktest `e2e/ausgabe-name.spec.ts`.
+
 ## Neuigkeiten
 
 ID `041-doku-seite`, Titel „Es gibt jetzt eine Doku“:
 
 - **Nachlesen:** Unter Einstellungen findest du den Link zur Doku mit allen Bereichen der App.
 - **Für Kollektive:** Dort steht auch, wie ihr die App für euch selbst einrichtet.
+- **Name der Ausgabe:** Admins ändern ihn unter Einstellungen, er steht dann auch im Menü und über dem Tagesablauf.
 
 ## Akzeptanzkriterien
 

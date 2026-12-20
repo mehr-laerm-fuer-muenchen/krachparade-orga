@@ -17,7 +17,7 @@ async function main() {
   const mode = process.env.APP_ENV?.trim() === "production" ? "production" : "preview";
 
   const { db } = await import("../src/db/index");
-  const { appMeta } = await import("../src/db/schema");
+  const { appMeta, appSettings } = await import("../src/db/schema");
 
   const tables = await db.execute(sql`select to_regclass('public.members') is not null as present`);
   if (tables.rows[0]?.present) {
@@ -47,9 +47,20 @@ async function main() {
     console.log("2/2 Startdaten sind schon da, nichts geändert.");
   } else {
     console.log("2/2 Startdaten einspielen …");
-    const { seed } = await import("../src/db/seed");
+    const { seed, EDITION, KRACHPARADE_EXAMPLE } = await import("../src/db/seed");
+    // Neutral names instead of ours (spec 042); admins change them in the settings.
+    await db
+      .insert(appSettings)
+      .values({
+        appName: "Orga-App",
+        orgName: "Unser Kollektiv",
+        eventName: mode === "production" ? "Veranstaltung" : "Clubnacht",
+        eventArticle: "die",
+      })
+      .onConflictDoNothing();
     if (mode === "production") {
-      await seed({ prod: true });
+      const edition = { ...EDITION, name: "Unsere Veranstaltung" };
+      await seed({ prod: true, data: { ...KRACHPARADE_EXAMPLE, edition } });
     } else {
       // A night in a club: closer to what most collectives plan.
       const { clubExample } = await import("../src/db/example-club");

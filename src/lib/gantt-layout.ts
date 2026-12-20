@@ -2,6 +2,7 @@
 // Days are whole numbers relative to the D-Day as in the plan engine
 // (0 = D-Day, -80 = 80 days before). Pure functions, no database, no clock.
 import type { Status } from "@/components/status-pill";
+import { DEFAULT_EVENT, type EventWord } from "./branding";
 import { formatRelativeDay } from "./dday";
 import type { PlanCause } from "./plan-cause";
 import { dayToDate } from "./plan-days";
@@ -381,7 +382,8 @@ function byDayThenName(a: AgendaEntry, b: AgendaEntry): number {
 export function weekAgenda(
   plan: { dDay: string; elements: readonly AgendaElement[] },
   today: number,
-  options: AgendaOptions
+  options: AgendaOptions,
+  event: EventWord = DEFAULT_EVENT
 ): Agenda {
   const { dDay } = plan;
   const mine = options.myGroupIds === null ? null : new Set(options.myGroupIds);
@@ -461,7 +463,7 @@ export function weekAgenda(
       }
     }
     if (monday !== current && entries.length === 0) continue;
-    found.push({ monday, ...weekHeading(monday, current, dDay), entries: entries.sort(byDayThenName) });
+    found.push({ monday, ...weekHeading(monday, current, dDay, event), entries: entries.sort(byDayThenName) });
   }
 
   return { overdue, weeks: found.slice(0, options.weeks), hasMore: found.length > options.weeks };
@@ -471,13 +473,19 @@ export function weekAgenda(
  * Heading of the week starting on `monday`, seen from the week starting on
  * `current`: "Diese Woche", "Nächste Woche" or "KW n", and "TT.MM.–TT.MM. · D-x".
  */
-export function weekHeading(monday: number, current: number, dDay: string): Pick<AgendaWeek, "title" | "range"> {
+export function weekHeading(
+  monday: number,
+  current: number,
+  dDay: string,
+  event: EventWord = DEFAULT_EVENT
+): Pick<AgendaWeek, "title" | "range"> {
   const index = (monday - current) / 7;
   return {
     title: index === 0 ? "Diese Woche" : index === 1 ? "Nächste Woche" : `KW ${isoWeek(monday, dDay)}`,
     range: `${formatDayMonth(monday, dDay)}–${formatDayMonth(monday + 6, dDay)} · ${formatRelativeDay(
       dayToDate(monday, dDay),
-      dDay
+      dDay,
+      event
     )}`,
   };
 }

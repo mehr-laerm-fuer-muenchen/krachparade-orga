@@ -57,9 +57,17 @@ Neue Ressource vom Typ *Docker Image*: `ghcr.io/mehr-laerm-fuer-muenchen/krachpa
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | nein | Bestätigungsmails der Formulare |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | nein | Bot-Schutz der Formulare. Fehlen sie, nehmen die Formulare mit `APP_ENV=production` nichts an |
 
-::: warning Formulare bitte auslassen
-Die Antwortadresse der Mails und der Datenschutztext gehören fest zu Mehr Lärm für München, siehe [Überblick](./#was-ihr-vorher-wissen-solltet). Ohne Turnstile-Schlüssel nehmen die Formulare nichts an. Wer sie trotzdem nutzen will, muss beides im Code ändern und ein Rate-Limit vor `POST /anmeldung` und `POST /voranmeldung` setzen.
-:::
+### Formulare für Kollektive
+
+`/anmeldung` und `/voranmeldung` sind ohne Login erreichbar und auf eine Demo mit Wagen zugeschnitten. Wer sie öffnen will, braucht:
+
+1. Kontaktadresse und Datenschutztext unter **Einstellungen → Euer Kollektiv**. Vorher lehnt der Server das Öffnen ab.
+2. Turnstile-Schlüssel und die SMTP-Variablen.
+3. Ein Rate-Limit vor `POST /anmeldung` und `POST /voranmeldung`, das bringt das mitgelieferte Caddy nicht mit.
+
+## Namen und Logo
+
+Die Namen liegen in der Tabelle `app_settings`. `einrichten` legt sie neutral an, geändert werden sie in der App. Das Logo ist die Datei `public/mlfm-logo.png`, `compose.yaml` hängt sie in den Container ein, siehe [Euer Logo](./betrieb#logo). Ohne unser Compose, zum Beispiel mit Coolify, die eigene Datei nach `/app/public/mlfm-logo.png` einhängen.
 
 ## Feste Version
 
@@ -80,6 +88,6 @@ docker build --build-arg NODE_VERSION="$(cat .node-version)" --build-arg GIT_SHA
 
 - **Healthcheck:** steckt im Image und ruft `/login` auf, ohne die Datenbank zu wecken.
 - **`einrichten`:** darf beliebig oft laufen. Es ergänzt Tabellen und Spalten und bricht ab, sobald etwas gelöscht, umbenannt oder im Typ geändert würde. Startdaten kommen nur beim ersten Mal.
-- **Benutzer im Container:** `node`, ohne Root-Rechte. Die App selbst braucht keine Volumes.
+- **Benutzer im Container:** `node`, ohne Root-Rechte. Daten liegen nicht im Container, eingehängt wird nur das Logo.
 - **Updates, Sicherung, Rückweg:** [Aktualisieren, sichern, Hilfe](./betrieb).
 - **Am Code arbeiten:** Ohne Image geht es nach dem [README](https://github.com/mehr-laerm-fuer-muenchen/krachparade-orga#lokal-starten), eine lokale Datenbank steht in [`docker/`](https://github.com/mehr-laerm-fuer-muenchen/krachparade-orga/tree/main/docker).

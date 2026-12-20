@@ -21,6 +21,9 @@ services:
     ports:
       # Nur von diesem Rechner aus erreichbar, von außen geht es über caddy.
       - "127.0.0.1:${KP_PORT:-3000}:3000"
+    volumes:
+      # Euer Logo: diese Datei austauschen, dann "docker compose up -d --force-recreate app".
+      - ../public/mlfm-logo.png:/app/public/mlfm-logo.png:ro
     mem_limit: 1g
     restart: unless-stopped
 

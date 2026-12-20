@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitPreregistration } from "@/actions/collective-preregistration";
+import { eventDative, eventGenitive, type Sender } from "@/lib/branding";
 import { preregistrationInput } from "@/lib/collectives/preregistration-schema";
 import { NAME_MAX, SHORT_MAX, registrationFieldErrors } from "@/lib/collectives/registration-schema";
 import { Confirm, Section, TextField, fieldId } from "./registration-fields";
@@ -101,14 +102,21 @@ function localErrors(values: Values): Record<string, string> {
 export function PreregistrationForm({
   retentionEndLabel,
   formToken,
+  sender,
+  dDayLabel,
   turnstileSiteKey,
 }: {
   retentionEndLabel: string;
+  /** Names and contact address of the collective that runs the app (spec 042). */
+  sender: Sender;
+  /** Date of the event, "08.05.2027". */
+  dDayLabel: string;
   /** Signed start time from the server (src/lib/collectives/form-token.ts). */
   formToken: string;
   /** Null when Turnstile is off (locally, click tests). */
   turnstileSiteKey: string | null;
 }) {
+  const { event } = sender;
   const router = useRouter();
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -248,8 +256,8 @@ export function PreregistrationForm({
           onChange={(checked) => set("privacyConfirmed", checked)}
           error={errors.privacyConfirmed}
         >
-          Wir sind einverstanden, dass die Orga der Krachparade diese Angaben zur Planung der Krachparade 2027
-          speichert. Alle Angaben, auch die Handynummer, löschen wir drei Monate nach der Krachparade (am{" "}
+          Wir sind einverstanden, dass die Orga {eventGenitive(event)} diese Angaben zur Planung
+          {" "}{eventGenitive(event)} am {dDayLabel} speichert. Alle Angaben, auch die Handynummer, löschen wir drei Monate nach {eventDative(event)} (am{" "}
           {retentionEndLabel}). Eine Bestätigung mit der Einladung zum Vortreffen schicken wir per E-Mail.
         </Confirm>
         <p className="text-sm">

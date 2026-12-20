@@ -1,6 +1,6 @@
 // Choices of the editable detail panel (spec 008); the status texts live in
 // plan-status.ts (spec 025). Pure functions.
-import { D_DAY_NAME } from "./plan-edit";
+import { DEFAULT_EVENT } from "./branding";
 import { wouldCreateCycle, type PlanLinkInput } from "./plan-engine";
 
 type Named = { id: string; name: string };
@@ -30,12 +30,13 @@ export function predecessorCandidates<T extends Named>(
 export function successorCandidates(
   elements: readonly Named[],
   links: readonly PlanLinkInput[],
-  id: string
+  id: string,
+  dDayName: string = DEFAULT_EVENT.name
 ): { id: string | null; name: string }[] {
   const own = links.filter((link) => link.fromId === id);
   const result: { id: string | null; name: string }[] = own.some((link) => link.toId === null)
     ? []
-    : [{ id: null, name: D_DAY_NAME }];
+    : [{ id: null, name: dDayName }];
   const others = elements
     .filter(
       (candidate) =>

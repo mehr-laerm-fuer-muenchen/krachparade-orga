@@ -15,7 +15,7 @@ import { groupDepartmentOptions, toDepartmentOptions } from "@/lib/department-gr
 import { filterTodos, WITHOUT_ACCOUNT } from "@/lib/protocol-rules";
 
 export const metadata: Metadata = {
-  title: "To-dos – Krachparade Orga",
+  title: "To-dos",
 };
 
 export default function TodosPage({ searchParams }: PageProps<"/protokolle/todos">) {

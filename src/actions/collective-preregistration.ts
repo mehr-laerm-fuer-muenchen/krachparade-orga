@@ -5,12 +5,13 @@ import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
 import { countPreregistrations, preregistrationExists, preregistrationRow } from "@/db/collectives";
+import { getStoredBranding } from "@/db/branding";
 import { getCurrentEdition } from "@/db/editions";
 import { db } from "@/db/index";
 import { collectivePreregistrations } from "@/db/schema";
+import { formsReady, senderOf } from "@/lib/branding";
 import { checkFormToken } from "@/lib/collectives/form-token";
 import { MAX_REGISTRATIONS, MIN_FILL_SECONDS } from "@/lib/collectives/limits";
-import { ORGA_EMAIL } from "@/lib/collectives/options";
 import { preregistrationMail, type PreregistrationMail } from "@/lib/collectives/preregistration-mail";
 import { preregistrationInput } from "@/lib/collectives/preregistration-schema";
 import { registrationFieldErrors } from "@/lib/collectives/registration-schema";
@@ -34,8 +35,10 @@ const ERROR_TOO_FAST = "Bitte nimm dir etwas mehr Zeit.";
 const ERROR_STALE = "Die Seite ist zu lange offen. Bitte neu laden – eure Eingaben bleiben erhalten.";
 const ERROR_BOT_CHECK = "Die Prüfung, dass ihr kein Bot seid, hat nicht geklappt. Bitte noch einmal bestätigen.";
 const ERROR_CLOSED = "Die Voranmeldung ist geschlossen.";
-const ERROR_DUPLICATE = `Ihr seid schon vorangemeldet. Für Änderungen schreibt uns eine Mail an ${ORGA_EMAIL}.`;
-const ERROR_FULL = `Die Voranmeldung ist voll. Schreibt uns eine Mail an ${ORGA_EMAIL}.`;
+const errorDuplicate = (contactEmail: string) =>
+  `Ihr seid schon vorangemeldet. Für Änderungen schreibt uns eine Mail an ${contactEmail}.`;
+const errorFull = (contactEmail: string) =>
+  `Die Voranmeldung ist voll. Schreibt uns eine Mail an ${contactEmail}.`;
 const ERROR_INPUT = "Bitte prüft die markierten Felder.";
 
 const meta = z.object({
@@ -80,6 +83,10 @@ export async function submitPreregistration(
     return { ok: false, message: GENERIC_ERROR };
   }
 
+  // Spec 042: without a contact address and an own privacy text the forms stay closed.
+  const branding = await getStoredBranding();
+  if (!formsReady(branding)) return { ok: false, message: ERROR_CLOSED };
+  const sender = senderOf(branding);
   const edition = await getCurrentEdition();
   const today = todayInBerlin(new Date());
   if (
@@ -108,21 +115,26 @@ export async function submitPreregistration(
       preregistrationExists(edition.id, data.collectiveName, data.contactEmail),
       countPreregistrations(edition.id),
     ]);
-    if (exists) return { ok: false, message: ERROR_DUPLICATE };
-    if (total >= MAX_REGISTRATIONS) return { ok: false, message: ERROR_FULL };
+    if (exists) return { ok: false, message: errorDuplicate(sender.contactEmail) };
+    if (total >= MAX_REGISTRATIONS) return { ok: false, message: errorFull(sender.contactEmail) };
     const [row] = await db
       .insert(collectivePreregistrations)
       .values(preregistrationRow(data, edition.id, new Date()))
       .onConflictDoNothing()
       .returning({ id: collectivePreregistrations.id });
-    if (!row) return { ok: false, message: ERROR_DUPLICATE };
+    if (!row) return { ok: false, message: errorDuplicate(sender.contactEmail) };
     // Exactly one confirmation mail per stored preregistration, sent after
     // the response so the form does not wait for the mail server.
-    const mail = preregistrationMail(data, edition.dDay, {
-      eventDate: edition.preregistrationEventDate,
-      eventTime: edition.preregistrationEventTime,
-      eventLocation: edition.preregistrationEventLocation,
-    });
+    const mail = preregistrationMail(
+      data,
+      edition.dDay,
+      {
+        eventDate: edition.preregistrationEventDate,
+        eventTime: edition.preregistrationEventTime,
+        eventLocation: edition.preregistrationEventLocation,
+      },
+      sender
+    );
     after(() => sendPreregistrationConfirmation(row.id, mail));
     return { ok: true, id: row.id };
   } catch (error) {

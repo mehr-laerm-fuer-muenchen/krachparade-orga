@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFeedback } from "@/actions/feedback";
+import { useEventWord } from "@/components/event-context";
+import { eventTo } from "@/lib/branding";
 import { newFeedbackText } from "@/lib/feedback/count";
 import { describeDevice } from "@/lib/feedback/device";
 import { FEEDBACK_KINDS, kindLabel, type FeedbackKind } from "@/lib/feedback/kinds";
@@ -56,6 +58,7 @@ export function FeedbackButton({
   /** New reports, only passed for admins (pink number, spec 014 B4). */
   newCount?: number;
 }) {
+  const event = useEventWord();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -164,7 +167,7 @@ export function FeedbackButton({
           </h2>
           {sent ? null : (
             <p className="-mt-2 text-sm text-muted">
-              Fehler gefunden oder Wunsch an die App? Hier rein. Inhaltliches zur Krachparade gehört in die Notizen am
+              Fehler gefunden oder Wunsch an die App? Hier rein. Inhaltliches {eventTo(event)} gehört in die Notizen am
               Element oder am AK.
             </p>
           )}

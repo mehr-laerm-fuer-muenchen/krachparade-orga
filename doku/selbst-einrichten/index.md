@@ -24,11 +24,10 @@ Ihr könnt die App für euer eigenes Kollektiv betreiben, getrennt von unserer u
 
 ## Was ihr vorher wissen solltet
 
-::: warning Die Formulare für Kollektive bitte noch nicht benutzen
-Antworten auf die Bestätigungsmails gehen fest an das Postfach von Mehr Lärm für München, und die Datenschutzseite nennt die Initiative als Betreiberin. In unseren Anleitungen bleiben die Formulare deshalb aus.
-:::
-
-- **Name, Logo und Datenschutztext sind fest eingebaut.** Überall steht „Krachparade“ und „Mehr Lärm für München“. Beim Ausprobieren seht ihr als Beispiel die Planung einer Clubnacht. Im Echtbetrieb starten AKs und Plan mit unserer Vorlage für die Krachparade. Plan, AKs und das Datum könnt ihr in der App ändern.
+- **Namen, Kontakt und Datenschutztext gehören euch.** Nach dem Einrichten stehen neutrale Namen wie „Unser Kollektiv“ in der App. Admins ändern sie unter **Einstellungen → Euer Kollektiv**: Name des Kollektivs, Name der App, eure Veranstaltung, Kontaktadresse, Impressum und Datenschutztext. Name und Datum der aktuellen Ausgabe stehen direkt darüber unter **Ausgabe**.
+- **Euer Logo** kommt als Datei dazu: `mlfm-logo.png` austauschen, App neu starten. [So geht’s](./betrieb#logo).
+- **Die Startdaten kommen von uns.** Beim Ausprobieren seht ihr als Beispiel die Planung einer Clubnacht. Im Echtbetrieb starten AKs, Plan und Tagesablauf mit unserer Vorlage für die Krachparade. Alles davon könnt ihr in der App ändern oder löschen.
+- **Die Formulare für Kollektive sind für eine Demo mit Wagen gemacht.** Sie fragen zum Beispiel nach Fahrzeug und TÜV. Passt das nicht zu euch, lasst sie einfach zu. Öffnen lassen sie sich erst, wenn Kontaktadresse und Datenschutztext eingetragen sind.
 - **Auf einem Server geht nur Neon als Datenbank.** Ein eigenes Postgres reicht nicht, weil die App über eine Schnittstelle von Neon spricht.
 - **Ein Raspberry Pi oder ein anderer ARM-Server geht nicht.** Auf Macs mit Apple-Chip läuft die App über Docker Desktop, nur langsamer.
 - **Ihr seid für die Daten verantwortlich.** In der App stehen Namen, E-Mail-Adressen und Protokolle. Klärt vorher, wer Zugriff hat, wer Updates macht und wann ihr Daten wieder löscht.

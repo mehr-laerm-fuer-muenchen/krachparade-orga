@@ -11,7 +11,18 @@ const TABS = [
  * Head of the Krachparade pages (spec 030): date of the edition, numbers and
  * the switch "Ablauf | Rollen" as links that replace the history entry.
  */
-export function DayHeader({ dDay, plan, active }: { dDay: string; plan: DayPlanView; active: "ablauf" | "rollen" }) {
+export function DayHeader({
+  name,
+  dDay,
+  plan,
+  active,
+}: {
+  /** Name of the edition (spec 041). */
+  name: string;
+  dDay: string;
+  plan: DayPlanView;
+  active: "ablauf" | "rollen";
+}) {
   const checks = plan.entries.flatMap((entry) => entry.checks);
   const done = checks.filter((check) => check.done).length;
   const unfilled = plan.roles.filter((role) => role.people.length === 0).length;
@@ -19,7 +30,9 @@ export function DayHeader({ dDay, plan, active }: { dDay: string; plan: DayPlanV
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Krachparade · {dayDateLabel(dDay)}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+          {name} · {dayDateLabel(dDay)}
+        </h1>
         <p data-testid="day-summary" className="text-muted">
           {plan.entries.length} {plan.entries.length === 1 ? "Eintrag" : "Einträge"} · Checklisten {done}/{checks.length} ·{" "}
           {plan.roles.length} {plan.roles.length === 1 ? "Rolle" : "Rollen"}

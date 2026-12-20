@@ -43,7 +43,7 @@ Hier steht alles, was **du** bis wann erledigen musst, egal ob es aus dem Plan o
 
 ![Der Tagesablauf mit drei Spalten nebeneinander](/bilder/tag.png)
 
-Unter „Krachparade“ liegt der Ablauf des Tages mit Uhrzeiten, parallelen Strängen und Checklisten. Daneben steht, wer welche **Rolle** hat, zum Beispiel die Versammlungsleitung. Unbesetzte Rollen fallen auf.
+Neben „Plan“ steht im Menü der Name eurer Veranstaltung, bei uns „Krachparade 2027“. Dort liegt der Ablauf des Tages mit Uhrzeiten, parallelen Strängen und Checklisten. Daneben steht, wer welche **Rolle** hat, zum Beispiel die Versammlungsleitung. Unbesetzte Rollen fallen auf.
 
 ## Anmeldung der Kollektive
 
@@ -60,7 +60,7 @@ Danach bekommt das Kollektiv eine Bestätigung per Mail. Die Orga sieht alle Anm
 |---|---|---|
 | Plan, Protokolle, AKs und Tagesablauf ansehen und bearbeiten | ja | ja |
 | Personen einladen oder deaktivieren | nein | ja |
-| Datum der Krachparade ändern | nein | ja |
+| Name und Datum der Ausgabe ändern | nein | ja |
 | Formulare für Kollektive öffnen und schließen | nein | ja |
 
 Angemeldet wird mit einem Google-Konto. Hinein kommt nur, wen ein Admin eingeladen hat.

@@ -7,7 +7,7 @@ import { listDevLoginMembers } from "@/db/members";
 import { devLoginEnvFromProcess, isDevLoginEnabled } from "@/lib/dev-login";
 
 export const metadata: Metadata = {
-  title: "Dev-Login – Krachparade Orga",
+  title: "Dev-Login",
 };
 
 /** Signs in a seeded test member without Google (local and preview only). */

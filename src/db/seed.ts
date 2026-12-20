@@ -464,11 +464,13 @@ export async function seed({ prod, data = KRACHPARADE_EXAMPLE }: { prod: boolean
 
   // Existing editions and departments are never overwritten: the D-Day,
   // names and leads may have been changed in the app since.
-  await db
-    .insert(editions)
-    .values({ ...data.edition, isCurrent: true })
-    .onConflictDoNothing({ target: editions.name });
-  const [edition] = await db.select().from(editions).where(eq(editions.name, data.edition.name));
+  // The current edition may have been renamed (spec 041), so look for it first.
+  const findCurrent = () => db.select().from(editions).where(eq(editions.isCurrent, true)).limit(1);
+  let [edition] = await findCurrent();
+  if (!edition) {
+    await db.insert(editions).values({ ...data.edition, isCurrent: true });
+    [edition] = await findCurrent();
+  }
   console.log(`editions: ${edition.name} (D-Day ${edition.dDay})`);
 
   const memberIds = new Map<string, string>();

@@ -3,17 +3,18 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PreregistrationForm } from "@/components/collectives/preregistration-form";
 import { PageTitle } from "@/components/placeholder";
+import { getBranding } from "@/db/branding";
 import { getPublicEdition } from "@/db/editions";
+import { eventAt, formsReady, senderOf } from "@/lib/branding";
 import { newFormToken } from "@/lib/collectives/form-token";
-import { ORGA_EMAIL } from "@/lib/collectives/options";
 import { retentionEnd } from "@/lib/collectives/retention";
 import { turnstileEnvFromProcess, turnstileMode } from "@/lib/collectives/turnstile";
 import { registrationState } from "@/lib/collectives/window";
 import { formatGermanDate, todayInBerlin } from "@/lib/dday";
 
-export const metadata: Metadata = {
-  title: "Voranmeldung Krachparade 2027",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: { absolute: `Voranmeldung ${(await getBranding()).event.name}` } };
+}
 
 /** Public preregistration form of the collectives, no login (spec 037). */
 export default function PreregistrationPage() {
@@ -35,6 +36,8 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 
 async function Preregistration() {
   await connection();
+  const branding = await getBranding();
+  const title = `Voranmeldung ${branding.event.name}`;
   const edition = await getPublicEdition();
   const today = todayInBerlin(new Date());
   const state = edition
@@ -44,12 +47,13 @@ async function Preregistration() {
       )
     : "not_configured";
 
-  if (!edition || state !== "open") {
+  // Spec 042: without a contact address and an own privacy text the form stays closed.
+  if (!edition || state !== "open" || !formsReady(branding)) {
     return (
-      <Notice title="Voranmeldung Krachparade">
-        {state === "upcoming" && edition?.preregistrationOpensOn
+      <Notice title={title}>
+        {formsReady(branding) && state === "upcoming" && edition?.preregistrationOpensOn
           ? `Die Voranmeldung öffnet am ${formatGermanDate(edition.preregistrationOpensOn)}.`
-          : `Die Voranmeldung ist geschlossen. Fragen? Schreibt uns an ${ORGA_EMAIL}.`}
+          : `Die Voranmeldung ist geschlossen.${branding.contactEmail ? ` Fragen? Schreibt uns an ${branding.contactEmail}.` : ""}`}
       </Notice>
     );
   }
@@ -59,8 +63,8 @@ async function Preregistration() {
     // Production without Turnstile keys: the action would refuse every
     // preregistration, so say so right away.
     return (
-      <Notice title="Voranmeldung Krachparade">
-        {`Die Voranmeldung ist gerade technisch nicht erreichbar. Bitte versucht es später noch einmal oder schreibt uns an ${ORGA_EMAIL}.`}
+      <Notice title={title}>
+        {`Die Voranmeldung ist gerade technisch nicht erreichbar. Bitte versucht es später noch einmal oder schreibt uns an ${branding.contactEmail}.`}
       </Notice>
     );
   }
@@ -71,7 +75,7 @@ async function Preregistration() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <PageTitle>Voranmeldung Krachparade {dDay}</PageTitle>
+        <PageTitle>{title} {dDay}</PageTitle>
         {edition.preregistrationClosesOn ? (
           <p className="text-sm text-muted">
             Voranmeldung offen bis {formatGermanDate(edition.preregistrationClosesOn)}.
@@ -81,7 +85,7 @@ async function Preregistration() {
       <div className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4 desk:p-6">
         <p>Hallo Lärmgemeinschaft,</p>
         <p>
-          ihr wollt bei der Krachparade am {dDay} dabei sein? Meldet euch hier kurz und <strong>unverbindlich</strong>{" "}
+          ihr wollt {eventAt(branding.event)} am {dDay} dabei sein? Meldet euch hier kurz und <strong>unverbindlich</strong>{" "}
           vorab an – wir brauchen nur den Namen eures Kollektivs und eine Ansprechperson.
         </p>
         <p>
@@ -92,6 +96,8 @@ async function Preregistration() {
       <PreregistrationForm
         retentionEndLabel={formatGermanDate(retentionEnd(edition.dDay))}
         formToken={formToken}
+        sender={senderOf(branding)}
+        dDayLabel={dDay}
         turnstileSiteKey={turnstile.mode === "on" ? turnstile.siteKey : null}
       />
     </div>

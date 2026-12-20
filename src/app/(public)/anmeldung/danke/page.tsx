@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ContactLine } from "@/components/collectives/contact-line";
 import { PageTitle } from "@/components/placeholder";
+import { getBranding } from "@/db/branding";
 import { getRecentRegistrationSummary } from "@/db/collectives";
 import { DEPOSIT_EUR, formatEuro, registrationCosts } from "@/lib/collectives/costs";
 import { THANKS_VISIBLE_MINUTES } from "@/lib/collectives/limits";
-import { ORGA_EMAIL } from "@/lib/collectives/options";
 
-export const metadata: Metadata = {
-  title: "Danke – Anmeldung Krachparade 2027",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: { absolute: `Danke – Anmeldung ${(await getBranding()).event.name}` } };
+}
 
 /**
  * After sending (spec 031): name and costs only, never contact details, and
@@ -33,7 +34,9 @@ export default function ThanksPage({ searchParams }: PageProps<"/anmeldung/danke
           in Kopie. Schaut auch im Spam-Ordner nach.
         </p>
         <p>Macht euch am besten trotzdem einen Screenshot dieser Seite.</p>
-        <p className="text-muted">Fragen oder Änderungen? Schreibt uns an {ORGA_EMAIL}.</p>
+        <Suspense fallback={null}>
+          <ContactLine />
+        </Suspense>
       </div>
     </div>
   );

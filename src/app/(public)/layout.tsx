@@ -1,4 +1,8 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { OrgName } from "@/components/branding";
+import { Logo } from "@/components/logo";
+import { getBranding } from "@/db/branding";
+import { getPublicEdition } from "@/db/editions";
 
 /**
  * Frame of the public pages without login (spec 031): forest header with
@@ -9,19 +13,16 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
     <>
       <header className="border-b-[3px] border-accent bg-header-bg pt-[env(safe-area-inset-top)] text-header-text">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-[max(1rem,env(safe-area-inset-left))] py-2 desk:px-6">
-          <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
-            <Image
-              src="/mlfm-logo.png"
-              alt="Mehr Lärm für München"
-              width={44}
-              height={44}
-              priority
-              className="size-11 object-cover"
-            />
-          </span>
+          <Logo />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-base font-semibold">Krachparade 2027 · Anmeldung</span>
-            <span className="truncate text-xs text-header-muted">Mehr Lärm für München</span>
+            <span className="truncate text-base font-semibold">
+              <Suspense fallback={"\u00a0"}>
+                <PublicTitle />
+              </Suspense>
+            </span>
+            <span className="truncate text-xs text-header-muted">
+              <OrgName />
+            </span>
           </span>
         </div>
       </header>
@@ -30,4 +31,15 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
       </main>
     </>
   );
+}
+
+async function PublicTitle() {
+  const { event } = await getBranding();
+  let name = event.name;
+  try {
+    name = (await getPublicEdition())?.name ?? name;
+  } catch {
+    // Without the database the name of the event is enough for the header.
+  }
+  return `${name} · Anmeldung`;
 }

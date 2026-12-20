@@ -28,6 +28,14 @@ export const NEWS: NewsEntry[] = [
         lead: "Für Kollektive",
         text: "Dort steht auch, wie ihr die App für euch selbst einrichtet.",
       },
+      {
+        lead: "Name der Ausgabe",
+        text: "Admins ändern ihn unter Einstellungen, er steht dann auch im Menü und über dem Tagesablauf.",
+      },
+      {
+        lead: "Euer Kollektiv",
+        text: "Darunter stellen Admins Namen, Kontaktadresse und Datenschutztext ein. Für uns bleibt alles gleich.",
+      },
     ],
   },
   {

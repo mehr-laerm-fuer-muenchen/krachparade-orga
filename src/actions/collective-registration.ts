@@ -5,14 +5,15 @@ import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
 import { countRegistrations, registrationExists, registrationRow } from "@/db/collectives";
+import { getStoredBranding } from "@/db/branding";
 import { getCurrentEdition } from "@/db/editions";
 import { db } from "@/db/index";
 import { collectiveRegistrations } from "@/db/schema";
+import { formsReady, senderOf } from "@/lib/branding";
 import { confirmationMail, type ConfirmationMail } from "@/lib/collectives/confirmation-mail";
 import { checkFormToken } from "@/lib/collectives/form-token";
 import { MAX_REGISTRATIONS, MIN_FILL_SECONDS } from "@/lib/collectives/limits";
 import { sendMail } from "@/lib/mail/send";
-import { ORGA_EMAIL } from "@/lib/collectives/options";
 import { registrationFieldErrors, registrationInput } from "@/lib/collectives/registration-schema";
 import { turnstileEnvFromProcess, turnstileMode, verifyTurnstile } from "@/lib/collectives/turnstile";
 import { registrationState } from "@/lib/collectives/window";
@@ -33,8 +34,10 @@ const ERROR_TOO_FAST = "Bitte nimm dir etwas mehr Zeit.";
 const ERROR_STALE = "Die Seite ist zu lange offen. Bitte neu laden – eure Eingaben bleiben erhalten.";
 const ERROR_BOT_CHECK = "Die Prüfung, dass ihr kein Bot seid, hat nicht geklappt. Bitte noch einmal bestätigen.";
 const ERROR_CLOSED = "Die Anmeldung ist geschlossen.";
-const ERROR_DUPLICATE = `Ihr seid schon angemeldet. Für Änderungen schreibt uns eine Mail an ${ORGA_EMAIL}.`;
-const ERROR_FULL = `Die Anmeldung ist voll. Schreibt uns eine Mail an ${ORGA_EMAIL}.`;
+const errorDuplicate = (contactEmail: string) =>
+  `Ihr seid schon angemeldet. Für Änderungen schreibt uns eine Mail an ${contactEmail}.`;
+const errorFull = (contactEmail: string) =>
+  `Die Anmeldung ist voll. Schreibt uns eine Mail an ${contactEmail}.`;
 const ERROR_INPUT = "Bitte prüft die markierten Felder.";
 
 const meta = z.object({
@@ -76,6 +79,10 @@ export async function submitRegistration(input: unknown, metaInput: unknown): Pr
     return { ok: false, message: GENERIC_ERROR };
   }
 
+  // Spec 042: without a contact address and an own privacy text the forms stay closed.
+  const branding = await getStoredBranding();
+  if (!formsReady(branding)) return { ok: false, message: ERROR_CLOSED };
+  const sender = senderOf(branding);
   const edition = await getCurrentEdition();
   const today = todayInBerlin(new Date());
   if (
@@ -102,17 +109,17 @@ export async function submitRegistration(input: unknown, metaInput: unknown): Pr
       registrationExists(edition.id, data.collectiveName, data.contactEmail),
       countRegistrations(edition.id),
     ]);
-    if (exists) return { ok: false, message: ERROR_DUPLICATE };
-    if (total >= MAX_REGISTRATIONS) return { ok: false, message: ERROR_FULL };
+    if (exists) return { ok: false, message: errorDuplicate(sender.contactEmail) };
+    if (total >= MAX_REGISTRATIONS) return { ok: false, message: errorFull(sender.contactEmail) };
     const [row] = await db
       .insert(collectiveRegistrations)
       .values(registrationRow(data, edition.id, new Date()))
       .onConflictDoNothing()
       .returning({ id: collectiveRegistrations.id });
-    if (!row) return { ok: false, message: ERROR_DUPLICATE };
+    if (!row) return { ok: false, message: errorDuplicate(sender.contactEmail) };
     // Spec 032: exactly one confirmation mail per stored registration, sent
     // after the response so the form does not wait for the mail server.
-    const mail = confirmationMail(data, edition.dDay);
+    const mail = confirmationMail(data, edition.dDay, sender);
     after(() => sendConfirmation(row.id, mail));
     return { ok: true, id: row.id };
   } catch (error) {

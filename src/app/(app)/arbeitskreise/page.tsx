@@ -9,7 +9,7 @@ import { loadAkOverview } from "@/db/ak-workspace";
 import { todayInBerlin } from "@/lib/dday";
 
 export const metadata: Metadata = {
-  title: "AKs – Krachparade Orga",
+  title: "AKs",
 };
 
 const NOTICE = "rounded-md border border-line bg-surface px-4 py-3 text-muted";
