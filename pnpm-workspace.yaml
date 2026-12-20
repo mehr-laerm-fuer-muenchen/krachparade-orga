@@ -7,7 +7,7 @@ allowBuilds:
 # through the deprecated @esbuild-kit packages. Remove once drizzle-kit
 # drops @esbuild-kit.
 overrides:
-  "@esbuild-kit/core-utils>esbuild": "^0.25.0"
+  "@esbuild-kit/core-utils>esbuild": "^0.28.0"
 
 patchedDependencies:
   drizzle-kit@0.31.11: patches/drizzle-kit@0.31.11.patch
