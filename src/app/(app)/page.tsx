@@ -10,7 +10,7 @@ import { todayInBerlin } from "@/lib/dday";
 import { shortEditionName } from "@/lib/plan-preview";
 
 export const metadata: Metadata = {
-  title: "Plan – Krachparade Orga",
+  title: "Plan",
 };
 
 const NOTICE = "rounded-md border border-line bg-surface px-4 py-3 text-muted";
@@ -52,7 +52,7 @@ async function Plan() {
     return (
       <>
         <PageTitle>{title}</PageTitle>
-        <p className={NOTICE}>Noch kein Plan. Die KP27-Vorlage kommt mit Spec 010.</p>
+        <p className={NOTICE}>Noch kein Plan.</p>
       </>
     );
   }

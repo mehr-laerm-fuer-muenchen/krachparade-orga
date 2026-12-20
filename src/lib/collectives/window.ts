@@ -1,3 +1,4 @@
+import { DEFAULT_EVENT, eventDative, type EventWord } from "../branding";
 import { daysUntil } from "../dday";
 
 // Registration window of an edition (spec 031). Calendar days only, both
@@ -18,11 +19,19 @@ export function registrationState(window: RegistrationWindow, today: string): Re
 }
 
 export const ERROR_WINDOW_ORDER = "Das Ende darf nicht vor dem Start liegen.";
-export const ERROR_WINDOW_AFTER_DDAY = "Die Anmeldung muss vor der Krachparade enden.";
+
+export function errorWindowAfterDDay(event: EventWord): string {
+  return `Die Anmeldung muss vor ${eventDative(event)} enden.`;
+}
 
 /** Error message for a window set by an admin, or null if it is fine. */
-export function windowError(opensOn: string, closesOn: string, dDay: string): string | null {
+export function windowError(
+  opensOn: string,
+  closesOn: string,
+  dDay: string,
+  event: EventWord = DEFAULT_EVENT
+): string | null {
   if (daysUntil(closesOn, opensOn) < 0) return ERROR_WINDOW_ORDER;
-  if (daysUntil(dDay, closesOn) < 0) return ERROR_WINDOW_AFTER_DDAY;
+  if (daysUntil(dDay, closesOn) < 0) return errorWindowAfterDDay(event);
   return null;
 }

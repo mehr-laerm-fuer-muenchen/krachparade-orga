@@ -16,9 +16,11 @@ import {
   setRegistrationWindow,
 } from "@/db/collectives";
 import { getCurrentEdition, PUBLIC_EDITION_TAG } from "@/db/editions";
+import { getStoredBranding } from "@/db/branding";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
 import { collectivePreregistrations, collectiveRegistrations, type Member } from "@/db/schema";
+import { ERROR_FORMS_NOT_READY, formsReady, senderOf } from "@/lib/branding";
 import { confirmationMail } from "@/lib/collectives/confirmation-mail";
 import { NOTE_MAX } from "@/lib/collectives/limits";
 import { PREREGISTRATION_STATUSES, REGISTRATION_STATUSES } from "@/lib/collectives/options";
@@ -145,9 +147,11 @@ export async function resendConfirmation(registrationId: unknown): Promise<Colle
   const edition = await getCurrentEdition();
   const entry = edition ? await getRegistration(edition.id, parsedId.data) : null;
   if (!edition || !entry) return { ok: false, message: NOT_FOUND };
+  const branding = await getStoredBranding();
+  if (!formsReady(branding)) return { ok: false, message: ERROR_FORMS_NOT_READY };
   const result = await sendMissingConfirmation(
     entry,
-    confirmationMail(entry, edition.dDay),
+    confirmationMail(entry, edition.dDay, senderOf(branding)),
     (now) => claimConfirmation(entry.id, now),
     () => releaseConfirmation(entry.id)
   );
@@ -190,7 +194,10 @@ export async function updateRegistrationWindow(opensOn: unknown, closesOn: unkno
   const opens = isoDate.safeParse(opensOn);
   const closes = isoDate.safeParse(closesOn);
   if (!opens.success || !closes.success) return { ok: false, message: "Bitte Start und Ende angeben." };
-  const error = windowError(opens.data, closes.data, edition.dDay);
+  const branding = await getStoredBranding();
+  const error = formsReady(branding)
+    ? windowError(opens.data, closes.data, edition.dDay, branding.event)
+    : ERROR_FORMS_NOT_READY;
   if (error) return { ok: false, message: error };
   await setRegistrationWindow(edition.id, opens.data, closes.data);
   revalidate();
@@ -297,11 +304,18 @@ export async function resendPreregistrationConfirmation(
   const edition = await getCurrentEdition();
   const entry = edition ? await getPreregistration(edition.id, parsedId.data) : null;
   if (!edition || !entry) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
-  const mail = preregistrationMail(entry, edition.dDay, {
-    eventDate: edition.preregistrationEventDate,
-    eventTime: edition.preregistrationEventTime,
-    eventLocation: edition.preregistrationEventLocation,
-  });
+  const branding = await getStoredBranding();
+  if (!formsReady(branding)) return { ok: false, message: ERROR_FORMS_NOT_READY };
+  const mail = preregistrationMail(
+    entry,
+    edition.dDay,
+    {
+      eventDate: edition.preregistrationEventDate,
+      eventTime: edition.preregistrationEventTime,
+      eventLocation: edition.preregistrationEventLocation,
+    },
+    senderOf(branding)
+  );
   const result = await sendMissingConfirmation(
     entry,
     mail,
@@ -352,7 +366,10 @@ export async function updatePreregistrationWindow(
   const opens = isoDate.safeParse(opensOn);
   const closes = isoDate.safeParse(closesOn);
   if (!opens.success || !closes.success) return { ok: false, message: "Bitte Start und Ende angeben." };
-  const error = windowError(opens.data, closes.data, edition.dDay);
+  const branding = await getStoredBranding();
+  const error = formsReady(branding)
+    ? windowError(opens.data, closes.data, edition.dDay, branding.event)
+    : ERROR_FORMS_NOT_READY;
   if (error) return { ok: false, message: error };
   await setPreregistrationWindow(edition.id, opens.data, closes.data);
   revalidatePreregistration();

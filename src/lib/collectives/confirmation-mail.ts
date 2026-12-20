@@ -1,6 +1,7 @@
+import { DEFAULT_SENDER, eventTeam, eventTo, type Sender } from "../branding";
 import { formatGermanDate } from "../dday";
 import { formatEuro, registrationCosts, shirtCount } from "./costs";
-import { ORGA_EMAIL, SHIRT_KINDS, SHIRT_KIND_LABELS, SHIRT_SIZES, VEHICLE_LABELS, isMotorized } from "./options";
+import { SHIRT_KINDS, SHIRT_KIND_LABELS, SHIRT_SIZES, VEHICLE_LABELS, isMotorized } from "./options";
 import type { RegistrationData } from "./registration-schema";
 import { hasSectionLead } from "./summary";
 
@@ -26,7 +27,7 @@ export type ConfirmationInput = Pick<
   | "shirts"
 >;
 
-export type ConfirmationMail = { to: string; cc: string | null; subject: string; text: string };
+export type ConfirmationMail = { to: string; cc: string | null; subject: string; text: string; replyTo: string };
 
 // Control characters plus the Unicode line and paragraph separators.
 const CONTROL_CHARACTERS = new RegExp("[\u0000-\u001f\u007f\u2028\u2029]+", "g");
@@ -43,7 +44,11 @@ function yesNo(value: boolean): string {
   return value ? "ja" : "nein";
 }
 
-export function confirmationMail(registration: ConfirmationInput, dDay: string): ConfirmationMail {
+export function confirmationMail(
+  registration: ConfirmationInput,
+  dDay: string,
+  sender: Sender = DEFAULT_SENDER
+): ConfirmationMail {
   const name = singleLine(registration.collectiveName);
   const costs = registrationCosts(registration);
   const motorized = isMotorized(registration.vehicle);
@@ -58,7 +63,7 @@ export function confirmationMail(registration: ConfirmationInput, dDay: string):
   const lines = [
     `Hallo ${singleLine(registration.contactFirstName)},`,
     "",
-    `danke für eure Anmeldung zur Krachparade am ${formatGermanDate(dDay)}! Sie ist bei uns angekommen.`,
+    `danke für eure Anmeldung ${eventTo(sender.event)} am ${formatGermanDate(dDay)}! Sie ist bei uns angekommen.`,
     "",
     "Die Anmeldung ist verbindlich, sobald wir sie bestätigt haben. Bitte überweist erst nach unserer Bestätigung.",
     "",
@@ -82,10 +87,10 @@ export function confirmationMail(registration: ConfirmationInput, dDay: string):
     "",
     "Das Pfand bekommt ihr zurück, sobald das Wagenpaket wieder bei uns ist.",
     "",
-    `Änderungen oder Fragen? Antwortet einfach auf diese Mail oder schreibt an ${ORGA_EMAIL}.`,
+    `Änderungen oder Fragen? Antwortet einfach auf diese Mail oder schreibt an ${sender.contactEmail}.`,
     "",
-    "Eure Krachparade-Orga",
-    "Mehr Lärm für München",
+    `Eure ${eventTeam(sender.event)}`,
+    sender.orgName,
   ];
 
   const cc = singleLine(registration.vehicleLeadEmail);
@@ -93,7 +98,8 @@ export function confirmationMail(registration: ConfirmationInput, dDay: string):
   return {
     to,
     cc: cc && cc !== to ? cc : null,
-    subject: `Eure Anmeldung zur Krachparade ${formatGermanDate(dDay)}: ${name}`,
+    subject: `Eure Anmeldung ${eventTo(sender.event)} ${formatGermanDate(dDay)}: ${name}`,
     text: `${lines.join("\n")}\n`,
+    replyTo: sender.contactEmail,
   };
 }

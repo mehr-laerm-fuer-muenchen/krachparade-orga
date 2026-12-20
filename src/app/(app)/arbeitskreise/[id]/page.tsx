@@ -8,7 +8,7 @@ import { loadAkWorkspace } from "@/db/ak-workspace";
 import { todayInBerlin } from "@/lib/dday";
 
 export const metadata: Metadata = {
-  title: "AK-Arbeitsbereich – Krachparade Orga",
+  title: "AK-Arbeitsbereich",
 };
 
 // The working group id is only known at request time, so the header and tab

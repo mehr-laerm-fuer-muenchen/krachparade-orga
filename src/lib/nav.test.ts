@@ -25,7 +25,7 @@ describe("isActiveTab", () => {
   });
 
   it("marks Mehr and Krachparade on the Krachparade pages (spec 030)", () => {
-    const day = MAIN_NAV.find((item) => item.label === "Krachparade")!;
+    const day = MAIN_NAV.find((item) => item.label === "Tagesablauf")!;
     expect(isActiveTab("/krachparade", more)).toBe(true);
     expect(isActiveTab("/krachparade/rollen", more)).toBe(true);
     expect(isActiveTab("/krachparade/rollen", day)).toBe(true);

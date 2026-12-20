@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 // Relative imports: the Gantt (rendered by Vitest) uses this component.
 import { formatCountdown } from "../../lib/dday";
+import { useEventWord } from "../event-context";
 import { dayToDate } from "../../lib/plan-days";
 import { dayDateLabel } from "./date-label";
 
@@ -39,6 +40,7 @@ export function DayPlanPopover({
   today: number;
   counts: DayPlanCounts;
 }) {
+  const event = useEventWord();
   const id = useId();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -59,14 +61,14 @@ export function DayPlanPopover({
     };
   }, [open]);
 
-  const countdown = formatCountdown(dayToDate(today, dDay), dDay);
+  const countdown = formatCountdown(dayToDate(today, dDay), dDay, event);
   return (
     <div ref={boxRef} className="absolute top-0 z-20" style={{ left }}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label="Krachparade: Ablauf am Tag"
+        aria-label={`${event.name}: Ablauf am Tag`}
         onClick={() => setOpen(!open)}
         className="block h-11 cursor-pointer rounded-sm hover:bg-primary/10"
         style={{ width: Math.max(width, 44) }}
@@ -75,10 +77,10 @@ export function DayPlanPopover({
         <div
           id={id}
           role="dialog"
-          aria-label="Krachparade"
+          aria-label={event.name}
           className="absolute top-11 right-0 flex w-64 flex-col gap-1 rounded-md border border-line-strong bg-surface p-3 text-sm shadow-lg"
         >
-          <p className="font-semibold">Krachparade · {dayDateLabel(dDay)}</p>
+          <p className="font-semibold">{event.name} · {dayDateLabel(dDay)}</p>
           <p className="text-muted">
             <span aria-label={countdown.ariaLabel}>{countdown.label}</span>
           </p>

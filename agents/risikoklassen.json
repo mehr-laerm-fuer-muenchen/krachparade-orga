@@ -51,7 +51,11 @@
     ".gitignore",
     ".npmrc",
     "Dockerfile",
-    ".dockerignore"
+    ".dockerignore",
+    "selbst-einrichten/**",
+    "doku/package.json",
+    "doku/pnpm-lock.yaml",
+    "doku/pnpm-workspace.yaml"
   ],
   "inhalt": [
     {

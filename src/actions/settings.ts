@@ -4,12 +4,15 @@ import { and, eq, max, ne } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { BRANDING_TAG, getBranding } from "@/db/branding";
 import { listDepartments } from "@/db/departments";
 import { getCurrentEdition, PUBLIC_EDITION_TAG } from "@/db/editions";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
-import { departments, editions, members } from "@/db/schema";
+import { appSettings, departments, editions, members } from "@/db/schema";
 import { parseAdminEmails } from "@/lib/access";
+import { brandingInput, eventGenitive } from "@/lib/branding";
+import { editionNameInput } from "@/lib/edition-name";
 import { canManage, moveItem, type ManageAction } from "@/lib/permissions";
 
 /** Result shown next to the form; null before the first submit. */
@@ -56,7 +59,52 @@ export async function updateDDay(_prev: ActionState, formData: FormData): Promis
 
   updateTag(PUBLIC_EDITION_TAG);
   refresh();
-  return { ok: true, message: "Datum der Krachparade gespeichert." };
+  return { ok: true, message: `Datum ${eventGenitive((await getBranding()).event)} gespeichert.` };
+}
+
+/** Spec 041: the name of the current edition, also the menu item of the day page. */
+export async function updateEditionName(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const denied = await authorize("write");
+  if (denied) return denied;
+
+  const parsed = editionNameInput.safeParse(formData.get("name"));
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC_ERROR);
+
+  const [taken] = await db
+    .select({ id: editions.id })
+    .from(editions)
+    .where(and(eq(editions.name, parsed.data), eq(editions.isCurrent, false)))
+    .limit(1);
+  if (taken) return fail("So heißt schon eine andere Ausgabe.");
+
+  const updated = await db
+    .update(editions)
+    .set({ name: parsed.data })
+    .where(eq(editions.isCurrent, true))
+    .returning({ id: editions.id });
+  if (updated.length === 0) return fail("Keine aktuelle Ausgabe gefunden.");
+
+  updateTag(PUBLIC_EDITION_TAG);
+  refresh();
+  return { ok: true, message: "Name gespeichert." };
+}
+
+/** Spec 042: names, contact address and privacy text of the collective. */
+export async function updateBranding(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const denied = await authorize("write");
+  if (denied) return denied;
+
+  const parsed = brandingInput.safeParse(
+    Object.fromEntries(Object.keys(brandingInput.shape).map((key) => [key, formData.get(key)]))
+  );
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? GENERIC_ERROR);
+
+  const values = { ...parsed.data, updatedAt: new Date() };
+  await db.insert(appSettings).values({ id: 1, ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
+
+  updateTag(BRANDING_TAG);
+  refresh();
+  return { ok: true, message: "Angaben gespeichert." };
 }
 
 const inviteInput = z.object({

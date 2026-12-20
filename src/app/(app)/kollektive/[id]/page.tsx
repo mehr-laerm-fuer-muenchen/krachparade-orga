@@ -24,7 +24,7 @@ import { hasSectionLead } from "@/lib/collectives/summary";
 import { formatGermanDateTime } from "@/lib/date-time";
 
 export const metadata: Metadata = {
-  title: "Anmeldung – Krachparade Orga",
+  title: "Anmeldung",
 };
 
 // The id is only known at request time (as on /feedback/[id]).

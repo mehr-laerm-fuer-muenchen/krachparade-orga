@@ -112,7 +112,5 @@ export const PREREGISTRATION_STATUS_LABELS: Record<PreregistrationStatus, string
   done: "Erledigt",
 };
 
-/** Contact address of the organisers, shown on the public pages. */
-export const ORGA_EMAIL = "mehr.laerm.fuer.muenchen@gmail.com";
 /** Page with the rules for stewards (from the Google form). */
 export const STEWARD_RULES_URL = "https://mehrlaermfuermuenchen.jimdofree.com/demoorga/";

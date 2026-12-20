@@ -50,3 +50,11 @@ next-env.d.ts
 # feedback triage (spec 022): working files with feedback texts, never commit
 /triage-out/
 .neon
+
+# self-hosting (spec 041): filled-in settings with passwords
+/selbst-einrichten/einstellungen.env
+
+# docs site (spec 041)
+/doku/node_modules/
+/doku/.vitepress/dist/
+/doku/.vitepress/cache/

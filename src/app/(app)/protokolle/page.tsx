@@ -9,7 +9,7 @@ import { listMeetings } from "@/db/meetings";
 import { formatGermanDate } from "@/lib/dday";
 
 export const metadata: Metadata = {
-  title: "Protokolle – Krachparade Orga",
+  title: "Protokolle",
 };
 
 export default function MinutesPage() {

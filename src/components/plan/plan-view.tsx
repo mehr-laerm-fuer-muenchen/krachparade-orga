@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DayPlanCounts } from "@/components/day/day-plan-link";
+import { useEventWord } from "@/components/event-context";
 import { PageTitle } from "@/components/placeholder";
 import {
   NO_GROUP_KEY,
@@ -10,7 +11,7 @@ import {
   type PlanViewLink,
   type Zoom,
 } from "@/lib/gantt-layout";
-import { D_DAY_NAME } from "@/lib/plan-edit";
+import { eventDative } from "@/lib/branding";
 import type { PlanCounts, PlanInput } from "@/lib/plan-engine";
 import { defaultGroupId } from "@/lib/plan-panel";
 import { countLate } from "@/lib/plan-preview";
@@ -152,6 +153,7 @@ function LegendItem({ children, label }: { children: ReactNode; label: string })
 
 /** Legend for the model of spec 026; wraps on phones, never scrolls sideways. */
 function Legend() {
+  const event = useEventWord();
   return (
     <ul aria-label="Legende" className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
       <LegendItem label="Zeitfenster">
@@ -193,7 +195,7 @@ function Legend() {
       <LegendItem label="Heute">
         <line x1="9" x2="9" y1="0" y2="12" strokeWidth="2" className="stroke-accent" />
       </LegendItem>
-      <LegendItem label={D_DAY_NAME}>
+      <LegendItem label={event.name}>
         <line x1="9" x2="9" y1="0" y2="12" strokeWidth="1.5" strokeDasharray="3 2" className="stroke-primary" />
       </LegendItem>
     </ul>
@@ -208,6 +210,7 @@ function Legend() {
  */
 export function PlanView({ data, dayPlan }: { data: PlanViewData; dayPlan?: DayPlanCounts }) {
   const { elements, groups, links, counts, today, dDay } = data;
+  const event = useEventWord();
   const [view, setView] = useState<View>("gantt");
   const [zoom, setZoom] = useState<Zoom>("month");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -318,7 +321,7 @@ export function PlanView({ data, dayPlan }: { data: PlanViewData; dayPlan?: DayP
       <div className="flex flex-col gap-1">
         <PageTitle>{data.title}</PageTitle>
         <p className="text-muted">
-          Rückwärts gerechnet ab der {D_DAY_NAME} · {elements.length} Elemente · {late} in Verzug
+          Rückwärts gerechnet ab {eventDative(event)} · {elements.length} Elemente · {late} in Verzug
           {criticalOnly
             ? counts.critical === 0 && counts.tight === 0
               ? " · nichts kritisch"
@@ -407,7 +410,7 @@ export function PlanView({ data, dayPlan }: { data: PlanViewData; dayPlan?: DayP
               />
               <p className="text-sm text-muted">
                 Antippen zeigt Abhängigkeiten und Details. Ziehen legt den Termin selbst fest (Lage „Frei im
-                Fenster“); bei festen Terminen ändert es die Tage vor der {D_DAY_NAME}.
+                Fenster“); bei festen Terminen ändert es die Tage vor {eventDative(event)}.
               </p>
             </div>
           ) : null}

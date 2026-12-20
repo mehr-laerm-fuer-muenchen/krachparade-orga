@@ -1,0 +1,8 @@
+# Own project: keeps the docs packages out of the app and its image (spec 041).
+allowBuilds:
+  esbuild: true
+
+# Security fixes: vitepress 1.6 still asks for vite 5. Remove once vitepress
+# brings a patched vite itself.
+overrides:
+  vite: "6.4.6"

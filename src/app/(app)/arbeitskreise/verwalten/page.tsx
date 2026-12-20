@@ -18,7 +18,7 @@ import { countDepartmentUsage, listWorkingGroupMembers, listWorkingGroups } from
 import { displayGroupName } from "@/lib/working-groups";
 
 export const metadata: Metadata = {
-  title: "AKs verwalten – Krachparade Orga",
+  title: "AKs verwalten",
 };
 
 /** The former /arbeitskreise (spec 005), moved here unchanged in spec 018. */

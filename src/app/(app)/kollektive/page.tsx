@@ -33,7 +33,7 @@ import { registrationState, type RegistrationState } from "@/lib/collectives/win
 import { formatGermanDate, todayInBerlin } from "@/lib/dday";
 
 export const metadata: Metadata = {
-  title: "Kollektive – Krachparade Orga",
+  title: "Kollektive",
 };
 
 /**

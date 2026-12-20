@@ -8,7 +8,7 @@ import { listFeedback } from "@/db/feedback";
 import { formatGermanDateTime } from "@/lib/date-time";
 
 export const metadata: Metadata = {
-  title: "Feedback – Krachparade Orga",
+  title: "Feedback",
 };
 
 export default function FeedbackPage({ searchParams }: PageProps<"/feedback">) {

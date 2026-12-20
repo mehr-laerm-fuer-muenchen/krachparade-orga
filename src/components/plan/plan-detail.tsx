@@ -21,11 +21,13 @@ import {
   updateNote,
   type PlanConflict,
 } from "@/actions/plan";
+import { useEventWord } from "@/components/event-context";
 import { FieldError } from "@/components/field-error";
 import { DateInput } from "@/components/date-input";
 import { NoteHistory, PRIVACY_HINT } from "@/components/note-history";
 import { useSaveStatus, type FieldStatus, type SaveOutcome } from "@/components/save-status";
 import { StatusPill } from "@/components/status-pill";
+import { eventDative, type EventWord } from "@/lib/branding";
 import { formatRelativeDay } from "@/lib/dday";
 import {
   formatWeekdayDate,
@@ -36,7 +38,7 @@ import {
 } from "@/lib/gantt-layout";
 import type { DragMode } from "@/lib/plan-drag";
 import { dayToDate } from "@/lib/plan-days";
-import { D_DAY_NAME, PLACEMENT_NAMES } from "@/lib/plan-edit";
+import { PLACEMENT_NAMES } from "@/lib/plan-edit";
 import { predecessorCandidates, successorCandidates } from "@/lib/plan-panel";
 import { formatWeekdayShort } from "@/lib/plan-preview";
 import { resolvePlacement, todoDueDay, type FixedVariant, type Placement } from "@/lib/plan-engine";
@@ -102,8 +104,8 @@ function progressLabel(progress: TodoProgress): string {
   return check ? `${count} To-dos ${check}` : `${count} To-dos`;
 }
 
-function dateWithD(day: number, dDay: string): string {
-  return `${formatWeekdayDate(day, dDay)} · ${formatRelativeDay(dayToDate(day, dDay), dDay)}`;
+function dateWithD(day: number, dDay: string, event: EventWord): string {
+  return `${formatWeekdayDate(day, dDay)} · ${formatRelativeDay(dayToDate(day, dDay), dDay, event)}`;
 }
 
 /** "fällig 18.12. (3 Tage vor Start)" (spec 023) */
@@ -184,6 +186,7 @@ export type PlanDetailProps = {
 export function PlanDetail(props: PlanDetailProps) {
   const { element, elements, links, groups, departments, members, today, dDay, onSelect, onClose, run, drag } =
     props;
+  const event = useEventWord();
   const progress = todoProgress(element.todos);
   const showHint = !element.done && !props.hintHidden && progress.complete;
   const seen = element.updatedAt;
@@ -242,13 +245,13 @@ export function PlanDetail(props: PlanDetailProps) {
   });
   const successors = links.flatMap((link): LinkRow[] => {
     if (link.fromId !== element.id) return [];
-    if (link.toId === null) return [{ link, id: null, name: D_DAY_NAME }];
+    if (link.toId === null) return [{ link, id: null, name: event.name }];
     const to = elements.get(link.toId);
     return to ? [{ link, id: to.id, name: to.name }] : [];
   });
   const all = [...elements.values()];
   const predecessorOptions = predecessorCandidates(all, links, element.id);
-  const successorOptions = successorCandidates(all, links, element.id);
+  const successorOptions = successorCandidates(all, links, element.id, event.name);
   const groupDepartments = departments.filter((department) => department.workingGroupId === element.workingGroupId);
   // Fields show the stored values again after every change from the server.
   const version = `${element.id}-${element.updatedAt}`;
@@ -379,7 +382,7 @@ export function PlanDetail(props: PlanDetailProps) {
                   <dt className="text-muted">Geplant</dt>
                   <dd>
                     {milestone ? (
-                      <span data-testid="detail-start">{dateWithD(element.start, dDay)}</span>
+                      <span data-testid="detail-start">{dateWithD(element.start, dDay, event)}</span>
                     ) : (
                       <>
                         <span data-testid="detail-start">{formatWeekdayDate(element.start, dDay)}</span>
@@ -840,12 +843,13 @@ function FixedEditor({
   failed: boolean;
 }) {
   const task = element.kind === "task";
+  const daysBefore = `Tage vor ${eventDative(useEventWord())}`;
   return (
     <div className="flex flex-col gap-2">
       <div role="group" aria-label="Fest" className="flex overflow-hidden rounded-md border border-line">
         {(
           [
-            ["offset", "Tage vor der Krachparade"],
+            ["offset", daysBefore],
             ["date", "Festes Datum"],
           ] as const
         ).map(([value, label]) => (
@@ -871,7 +875,7 @@ function FixedEditor({
               min={0}
               max={365}
               defaultValue={element.fixedOffsetDays ?? 0}
-              aria-label="Tage vor der Krachparade"
+              aria-label={daysBefore}
               aria-invalid={failed}
               onBlur={(event) => {
                 const value = toInt(event.target.value);
@@ -879,7 +883,7 @@ function FixedEditor({
               }}
               className={`${INPUT} w-24`}
             />
-            <span>Tage vor der {D_DAY_NAME}</span>
+            <span>{daysBefore}</span>
           </label>
           <p data-testid="fixed-date-line" className="text-sm text-muted tabular-nums">
             {task ? "Start" : "Am"} {formatWeekdayDate(element.start, dDay)}

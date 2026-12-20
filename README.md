@@ -4,6 +4,8 @@ Planungs-App für die Kern-Orga der Krachparade (Mehr Lärm für München), erst
 
 App: https://krachparade-orga.de (selbst gehostet mit Coolify, Anmeldung mit Google nur für freigeschaltete Mitglieder der Kern-Orga). Zum Ausprobieren mit ausgedachten Daten gibt es zu jedem Pull Request eine Vorschau mit Dev-Login.
 
+**Doku:** https://mehr-laerm-fuer-muenchen.github.io/krachparade-orga/ erklärt, wie die App funktioniert und wie Kollektive sie selbst einrichten. Die Texte liegen in [`doku/`](doku/), jeder Merge auf `main` veröffentlicht sie neu.
+
 Dieses Repo (`mehr-laerm-fuer-muenchen/krachparade-orga`) ist das Haupt-Repo; es ist aus dem früheren Original-Repo (Vercel) hervorgegangen. Wie im Team gearbeitet wird (Freigaben, Pushen, Rollen), steht in [`AGENTS.md`](AGENTS.md), Abschnitt 0.
 
 ## Stack
@@ -159,3 +161,7 @@ Ideen und Fehler gern als Issue.
 - [`AGENTS.md`](AGENTS.md) – Regeln für Agenten und Ablauf
 - [`docs/specs/`](docs/specs/) – alle Specs
 - [`.env.example`](.env.example) – Namen der Umgebungsvariablen
+
+## Lizenz
+
+[MIT](LICENSE). Ausgenommen ist das Logo von Mehr Lärm für München (`mlfm-logo.png` und die daraus gemachten App-Symbole): Wer die App selbst betreibt, darf es nicht als eigenes Zeichen verwenden.

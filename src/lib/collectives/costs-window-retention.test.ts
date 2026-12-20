@@ -3,7 +3,6 @@ import { formatEuro, registrationCosts } from "./costs";
 import { emptyShirtOrder } from "./options";
 import { isPastRetention, retentionEnd } from "./retention";
 import {
-  ERROR_WINDOW_AFTER_DDAY,
   ERROR_WINDOW_ORDER,
   registrationState,
   windowError,
@@ -60,7 +59,7 @@ describe("registrationState", () => {
     expect(windowError("2027-01-17", "2027-02-07", "2027-05-08")).toBeNull();
     expect(windowError("2027-01-17", "2027-01-17", "2027-05-08")).toBeNull();
     expect(windowError("2027-02-07", "2027-01-17", "2027-05-08")).toBe(ERROR_WINDOW_ORDER);
-    expect(windowError("2027-04-01", "2027-05-09", "2027-05-08")).toBe(ERROR_WINDOW_AFTER_DDAY);
+    expect(windowError("2027-04-01", "2027-05-09", "2027-05-08")).toBe("Die Anmeldung muss vor der Krachparade enden.");
     expect(windowError("2027-04-01", "2027-05-08", "2027-05-08")).toBeNull();
   });
 });

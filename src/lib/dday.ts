@@ -1,6 +1,6 @@
 // Calendar days only ("YYYY-MM-DD"), no time of day. "Today" is always passed
 // in and determined on the server via todayInBerlin().
-import { D_DAY_NAME } from "./plan-edit";
+import { DEFAULT_EVENT, eventTo, type EventWord } from "./branding";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -26,28 +26,32 @@ export const NBSP = String.fromCharCode(0xa0);
  * Header countdown: "noch 206 T" before, "heute!" on the day, "vorbei" after;
  * `ariaLabel` spells it out for screen readers.
  */
-export function formatCountdown(today: string, dDay: string): { label: string; ariaLabel: string } {
+export function formatCountdown(
+  today: string,
+  dDay: string,
+  event: EventWord = DEFAULT_EVENT
+): { label: string; ariaLabel: string } {
   const days = daysUntil(dDay, today);
   if (days > 0) {
     return {
       label: `noch ${days}${NBSP}T`,
-      ariaLabel: `Noch ${days} ${days === 1 ? "Tag" : "Tage"} bis zur ${D_DAY_NAME}`,
+      ariaLabel: `Noch ${days} ${days === 1 ? "Tag" : "Tage"} bis ${eventTo(event)}`,
     };
   }
   if (days === 0) {
-    return { label: "heute!", ariaLabel: `Heute ist ${D_DAY_NAME}` };
+    return { label: "heute!", ariaLabel: `Heute ist ${event.name}` };
   }
-  return { label: "vorbei", ariaLabel: `${D_DAY_NAME} ist vorbei` };
+  return { label: "vorbei", ariaLabel: `${event.name} ist vorbei` };
 }
 
 /** A date relative to the D-Day: "80 T vorher", "Krachparade" on the day, "3 T danach". */
-export function formatRelativeDay(date: string, dDay: string): string {
+export function formatRelativeDay(date: string, dDay: string, event: EventWord = DEFAULT_EVENT): string {
   const days = daysUntil(dDay, date);
   if (days > 0) {
     return `${days}${NBSP}T vorher`;
   }
   if (days === 0) {
-    return D_DAY_NAME;
+    return event.name;
   }
   return `${-days}${NBSP}T danach`;
 }

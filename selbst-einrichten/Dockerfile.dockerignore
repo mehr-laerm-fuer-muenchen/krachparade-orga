@@ -1,0 +1,11 @@
+# Only what the setup tool needs. Never the filled-in settings.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!patches
+!src
+!scripts/db-push-ci.ts
+!selbst-einrichten/*.ts
+**/.env*

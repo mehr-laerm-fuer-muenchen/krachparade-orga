@@ -13,7 +13,7 @@ import { formatGermanDateTime } from "@/lib/date-time";
 import { kindLabel } from "@/lib/feedback/kinds";
 
 export const metadata: Metadata = {
-  title: "Meldung – Krachparade Orga",
+  title: "Meldung",
 };
 
 // The report id is only known at request time, so the header and tab bar

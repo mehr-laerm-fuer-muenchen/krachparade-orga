@@ -45,8 +45,8 @@ describe("latestNewsId", () => {
     expect(latestNewsId([])).toBeNull();
   });
 
-  it("is the entry of spec 039", () => {
-    expect(latestNewsId(NEWS)).toBe("039-anmeldung-entlasten");
+  it("is the entry of spec 041", () => {
+    expect(latestNewsId(NEWS)).toBe("041-doku-seite");
   });
 });
 

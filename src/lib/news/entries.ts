@@ -16,6 +16,29 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "041-doku-seite",
+    date: "2026-12-20",
+    title: "Es gibt jetzt eine Doku",
+    items: [
+      {
+        lead: "Nachlesen",
+        text: "Unter Einstellungen findest du den Link zur Doku mit allen Bereichen der App.",
+      },
+      {
+        lead: "Für Kollektive",
+        text: "Dort steht auch, wie ihr die App für euch selbst einrichtet.",
+      },
+      {
+        lead: "Name der Ausgabe",
+        text: "Admins ändern ihn unter Einstellungen, er steht dann auch im Menü und über dem Tagesablauf.",
+      },
+      {
+        lead: "Euer Kollektiv",
+        text: "Darunter stellen Admins Namen, Kontaktadresse und Datenschutztext ein. Für uns bleibt alles gleich.",
+      },
+    ],
+  },
+  {
     id: "039-anmeldung-entlasten",
     date: "2026-12-20",
     title: "Fehlende Bestätigungen nachsenden",

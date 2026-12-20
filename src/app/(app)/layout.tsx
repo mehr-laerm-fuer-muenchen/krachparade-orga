@@ -2,8 +2,10 @@ import { Suspense, type ReactNode } from "react";
 import { AppHeader } from "@/components/app-header";
 import { AppMain } from "@/components/app-main";
 import { getCurrentMember } from "@/components/current-member";
+import { EventProvider } from "@/components/event-context";
 import { MyOverdueBadge } from "@/components/my-overdue-badge";
 import { TabBar } from "@/components/tab-bar";
+import { getBranding } from "@/db/branding";
 
 /** Frame for all signed-in pages: header, content, tab bar (narrow screens). */
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -34,5 +36,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
  */
 async function MemberGate({ children }: { children: ReactNode }) {
   await getCurrentMember();
-  return children;
+  const { event } = await getBranding();
+  return <EventProvider event={event}>{children}</EventProvider>;
 }

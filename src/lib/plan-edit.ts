@@ -1,11 +1,9 @@
 // Editing the plan (spec 008): reconnecting links when an element is deleted
 // and the short German texts for the change history. Pure functions, no
 // database.
+import { DEFAULT_EVENT, eventDative, type EventWord } from "./branding";
 import type { PlanElementKind, PlanLinkInput, Placement } from "./plan-engine";
 import { formatBuffer, formatWeekdayShort } from "./plan-preview";
-
-/** Name shown for a link to the D-Day. */
-export const D_DAY_NAME = "Krachparade";
 
 /** History texts the server actions write directly. */
 export const CREATED_SUMMARY = "Angelegt";
@@ -124,8 +122,8 @@ export const PLACEMENT_NAMES: Record<Placement, string> = {
 };
 
 /** "Fest: 60 T vor der Krachparade" or "Festes Datum: Do 08.04.2027"; null without a fixed value. */
-function fixedText(state: ElementState): string | null {
-  if (state.fixedOffsetDays !== null) return `Fest: ${state.fixedOffsetDays} T vor der ${D_DAY_NAME}`;
+function fixedText(state: ElementState, event: EventWord): string | null {
+  if (state.fixedOffsetDays !== null) return `Fest: ${state.fixedOffsetDays} T vor ${eventDative(event)}`;
   if (state.fixedDate !== null) return `Festes Datum: ${formatDateWithWeekday(state.fixedDate)}`;
   return null;
 }
@@ -140,7 +138,8 @@ function dateRange(before: string, after: string): string {
 function positionChanges(
   before: ElementState,
   after: ElementState,
-  options: { movedWith?: string; previousStart?: number }
+  options: { movedWith?: string; previousStart?: number },
+  event: EventWord
 ): string[] {
   // A changed duration explains a changed start (the other edge stays).
   const sameDuration = before.durationDays === after.durationDays;
@@ -155,7 +154,7 @@ function positionChanges(
       if (moved !== 0) return [`Verschoben um ${formatBuffer(moved)} (Lage jetzt ${PLACEMENT_NAMES.free})`];
     }
     const result = [`Lage: ${PLACEMENT_NAMES[before.placement]} → ${PLACEMENT_NAMES[after.placement]}`];
-    const fixed = after.placement === "fixed" ? fixedText(after) : null;
+    const fixed = after.placement === "fixed" ? fixedText(after, event) : null;
     if (fixed) result.push(fixed);
     return result;
   }
@@ -163,12 +162,12 @@ function positionChanges(
     if (after.fixedOffsetDays !== null && before.fixedOffsetDays !== null) {
       return before.fixedOffsetDays === after.fixedOffsetDays
         ? []
-        : [`Fest: ${before.fixedOffsetDays} → ${after.fixedOffsetDays} T vor der ${D_DAY_NAME}`];
+        : [`Fest: ${before.fixedOffsetDays} → ${after.fixedOffsetDays} T vor ${eventDative(event)}`];
     }
     if (after.fixedDate !== null && before.fixedDate !== null) {
       return before.fixedDate === after.fixedDate ? [] : [`Festes Datum: ${dateRange(before.fixedDate, after.fixedDate)}`];
     }
-    const fixed = fixedText(after);
+    const fixed = fixedText(after, event);
     return fixed ? [fixed] : [];
   }
   if (after.placement === "free" && sameDuration && before.freeStartDay !== null && after.freeStartDay !== null) {
@@ -224,16 +223,18 @@ function reference(
  * and members to their names. With `movedWith`, a move reads "Mitgeschoben
  * um +3 T (mit ‹movedWith›)" (a free neighbour pushed by that element). With
  * `previousStart` (the planned start before a move), a switch to "free"
- * reads "Verschoben um +3 T (Lage jetzt Frei im Fenster)".
+ * reads "Verschoben um +3 T (Lage jetzt Frei im Fenster)". `event`: what the
+ * D-Day is called (spec 042).
  */
 export function changeSummaries(
   before: ElementSnapshot | null,
   after: ElementSnapshot,
   names: ReadonlyMap<string, string>,
-  options: { movedWith?: string; previousStart?: number } = {}
+  options: { movedWith?: string; previousStart?: number; event?: EventWord } = {}
 ): string[] {
   if (before === null) return [CREATED_SUMMARY];
-  const nameOf = (id: string | null) => (id === null ? D_DAY_NAME : (names.get(id) ?? "?"));
+  const event = options.event ?? DEFAULT_EVENT;
+  const nameOf = (id: string | null) => (id === null ? event.name : (names.get(id) ?? "?"));
   const result: string[] = [];
 
   if (before.name !== after.name) result.push("Name geändert");
@@ -243,7 +244,7 @@ export function changeSummaries(
     result.push(`Dauer ${before.durationDays} → ${after.durationDays} Tage`);
   }
 
-  result.push(...positionChanges(before, after, options));
+  result.push(...positionChanges(before, after, options, event));
 
   if (before.done !== after.done) result.push(after.done ? "Erreicht" : "Wieder offen");
   if (before.wobbly !== after.wobbly) result.push(after.wobbly ? "Wackelt" : "Wackelt nicht mehr");

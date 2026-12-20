@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentMember } from "@/components/current-member";
 import { DayHeader } from "@/components/day/day-header";
 import { DayView } from "@/components/day/day-view";
+import { EditionName } from "@/components/edition-name";
 import { PageTitle } from "@/components/placeholder";
 import { loadDayOptions, loadDayPlan } from "@/db/day-plan";
 import { getCurrentEdition } from "@/db/editions";
 
-export const metadata: Metadata = {
-  title: "Krachparade – Krachparade Orga",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const edition = await getCurrentEdition();
+  return { title: edition?.name ?? "Tagesablauf" };
+}
 
 const NOTICE = "rounded-md border border-line bg-surface px-4 py-3 text-muted";
 
@@ -20,7 +24,9 @@ export default function KrachparadePage() {
       <Suspense
         fallback={
           <>
-            <PageTitle>Krachparade</PageTitle>
+            <PageTitle>
+              <EditionName />
+            </PageTitle>
             <p className="text-muted">Lade Ablauf …</p>
           </>
         }
@@ -38,7 +44,7 @@ async function DayPlan() {
   if (!edition) {
     return (
       <>
-        <PageTitle>Krachparade</PageTitle>
+        <PageTitle>Tagesablauf</PageTitle>
         <p className={NOTICE}>Noch keine aktuelle Ausgabe angelegt.</p>
       </>
     );
@@ -47,7 +53,7 @@ async function DayPlan() {
   const [plan, options] = await Promise.all([loadDayPlan(edition.id), loadDayOptions(edition.id)]);
   return (
     <>
-      <DayHeader dDay={edition.dDay} plan={plan} active="ablauf" />
+      <DayHeader name={edition.name} dDay={edition.dDay} plan={plan} active="ablauf" />
       <DayView plan={plan} people={options.people} groups={options.groups} />
     </>
   );

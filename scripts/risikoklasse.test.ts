@@ -81,6 +81,19 @@ describe("bestimmeRisikoklasse", () => {
     }
   });
 
+  it("self-hosting and docs packages → C, docs texts → A (spec 041)", () => {
+    for (const pfad of [
+      "selbst-einrichten/compose.yaml",
+      "selbst-einrichten/einrichten.ts",
+      "doku/package.json",
+      "doku/pnpm-lock.yaml",
+      "doku/pnpm-workspace.yaml",
+    ]) {
+      expect(bestimmeRisikoklasse([pfad]).klasse, pfad).toBe("C");
+    }
+    expect(bestimmeRisikoklasse(["doku/index.md", "doku/.vitepress/config.mts"]).klasse).toBe("A");
+  });
+
   it("schema file → db: true", () => {
     const ergebnis = bestimmeRisikoklasse([
       { pfad: "src/db/schema.ts", zeilen: { hinzu: ["  note: text(\"note\"),"], entfernt: [] } },

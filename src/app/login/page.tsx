@@ -3,15 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { loginWithGoogle } from "@/actions/auth";
 import { ACCESS_DENIED_ERROR } from "@/auth";
+import { AppName } from "@/components/branding";
+import { getBranding } from "@/db/branding";
 
 export const metadata: Metadata = {
-  title: "Anmelden – Krachparade Orga",
+  title: "Anmelden",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
-      <h1 className="text-2xl font-semibold">Krachparade Orga</h1>
+      <h1 className="text-2xl font-semibold">
+        <AppName />
+      </h1>
 
       <Suspense fallback={null}>
         <LoginError searchParams={searchParams} />
@@ -45,7 +49,7 @@ async function LoginError({ searchParams }: Pick<PageProps<"/login">, "searchPar
   }
   const message =
     error === ACCESS_DENIED_ERROR
-      ? "Dieses Google-Konto ist nicht für die Krachparade Orga freigeschaltet. Melde dich bei einem Admin."
+      ? `Dieses Google-Konto ist nicht für „${(await getBranding()).appName}“ freigeschaltet. Melde dich bei einem Admin.`
       : "Die Anmeldung hat nicht geklappt. Versuch es bitte noch einmal.";
   return (
     <p

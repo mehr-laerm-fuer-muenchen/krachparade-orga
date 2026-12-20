@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitRegistration } from "@/actions/collective-registration";
+import { eventAccusative, eventAt, eventDative, eventGenitive, type Sender } from "@/lib/branding";
 import { DEPOSIT_EUR, SHIRT_PRICE_EUR, TUEV_EUR, formatEuro, registrationCosts } from "@/lib/collectives/costs";
 import {
   emptyFormValues,
@@ -23,7 +24,6 @@ import {
   MAX_GENRES,
   MUSIC_TYPES,
   MUSIC_TYPE_LABELS,
-  ORGA_EMAIL,
   SHIRT_KINDS,
   SHIRT_KIND_LABELS,
   SHIRT_SIZES,
@@ -90,14 +90,21 @@ function focusField(name: string) {
 export function RegistrationForm({
   retentionEndLabel,
   formToken,
+  sender,
+  dDayLabel,
   turnstileSiteKey,
 }: {
   retentionEndLabel: string;
+  /** Names and contact address of the collective that runs the app (spec 042). */
+  sender: Sender;
+  /** Date of the event, "08.05.2027". */
+  dDayLabel: string;
   /** Signed start time from the server (src/lib/collectives/form-token.ts). */
   formToken: string;
   /** Null when Turnstile is off (locally, click tests). */
   turnstileSiteKey: string | null;
 }) {
+  const { event } = sender;
   const router = useRouter();
   const [values, setValues] = useState<FormValues>(emptyFormValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -222,7 +229,7 @@ export function RegistrationForm({
 
       <Section id="kontakt" title="Hauptansprechpartner/in">
         <p className="text-muted">
-          Die Person, die für euer Kollektiv alle Kommunikation rund um die Krachparade übernimmt. Sie kann, muss
+          Die Person, die für euer Kollektiv alle Kommunikation rund um {eventAccusative(event)} übernimmt. Sie kann, muss
           aber nicht die oder der Wagenverantwortliche sein.
         </p>
         <div className="grid gap-5 desk:grid-cols-2">
@@ -245,7 +252,7 @@ export function RegistrationForm({
         <TextArea
           {...text("demands")}
           label="Politische / kulturelle Forderungen"
-          hint="Welche politischen und/oder kulturellen Forderungen setzt ihr bei der Krachparade? Beschreibt kurz eure Inhalte, Themen oder Anliegen."
+          hint={`Welche politischen und/oder kulturellen Forderungen setzt ihr ${eventAt(event)}? Beschreibt kurz eure Inhalte, Themen oder Anliegen.`}
           required
           maxLength={TEXT_MAX}
           footer={
@@ -262,12 +269,12 @@ export function RegistrationForm({
           {...text("filesLink")}
           type="url"
           label="Link zu Dateien (Reden, Logos, Bilder)"
-          hint={`Drive, Dropbox o. Ä. – oder schickt die Dateien per Mail an ${ORGA_EMAIL}.`}
+          hint={`Drive, Dropbox o. Ä. – oder schickt die Dateien per Mail an ${sender.contactEmail}.`}
           placeholder="https://"
         />
         <YesNo
           name="participatedBefore"
-          label="Wart ihr schon mal bei der Krachparade dabei?"
+          label={`Wart ihr schon mal ${eventAt(event)} dabei?`}
           value={values.participatedBefore}
           onChange={(value) => set("participatedBefore", value)}
           error={errors.participatedBefore}
@@ -336,7 +343,7 @@ export function RegistrationForm({
               <>
                 Kosten: {TUEV_EUR} €* pro Kollektiv. Ohne TÜV fahren nur die absolut notwendigen Personen mit (DJ,
                 Wagenverantwortliche/r, Technik). *Was am Ende zu viel gezahlt ist, verbuchen wir als freiwillige
-                Spende an die Initiative Mehr Lärm für München. Wollt ihr das nicht, schreibt uns an {ORGA_EMAIL},
+                Spende an {sender.orgName}. Wollt ihr das nicht, schreibt uns an {sender.contactEmail},
                 dann überweisen wir es zurück.
               </>
             }
@@ -363,7 +370,7 @@ export function RegistrationForm({
         <TextArea
           {...text("atmosphere")}
           label="Welche Atmosphäre wollt ihr auf dem Wagen?"
-          hint="Zum Beispiel ruhig, kämpferisch, verspielt, solidarisch, laut, tanzbar, politisch, experimentell. Das hilft uns, die Krachparade stimmig zu planen."
+          hint={`Zum Beispiel ruhig, kämpferisch, verspielt, solidarisch, laut, tanzbar, politisch, experimentell. Das hilft uns, ${eventAccusative(event)} stimmig zu planen.`}
           required
           maxLength={TEXT_MAX}
         />
@@ -383,7 +390,7 @@ export function RegistrationForm({
           {...text("vehicleFilesLink")}
           type="url"
           label="Link zu Bildern oder Angaben zu eurem Wagen"
-          hint={`Oder per Mail an ${ORGA_EMAIL}.`}
+          hint={`Oder per Mail an ${sender.contactEmail}.`}
           placeholder="https://"
         />
       </Section>
@@ -435,8 +442,8 @@ export function RegistrationForm({
       <Section id="shirts" title="T-Shirts">
         <p className="text-muted">
           Erinnerungs-T-Shirts mit unserem Design, bestellt zentral über uns. Grundpreis {SHIRT_PRICE_EUR.standard} €*,
-          Soli-Preis {SHIRT_PRICE_EUR.soli} €* (mit dem Aufpreis unterstützt ihr die Initiative Mehr Lärm für München).
-          *Was über den Selbstkostenpreis hinausgeht, verbuchen wir als Spende an die Initiative. Keine Shirts? Dann
+          Soli-Preis {SHIRT_PRICE_EUR.soli} €* (mit dem Aufpreis unterstützt ihr {sender.orgName}).
+          *Was über den Selbstkostenpreis hinausgeht, verbuchen wir als Spende. Keine Shirts? Dann
           lasst überall 0 stehen.
         </p>
         {SHIRT_KINDS.map((kind) => (
@@ -505,8 +512,8 @@ export function RegistrationForm({
           onChange={(checked) => set("privacyConfirmed", checked)}
           error={errors.privacyConfirmed}
         >
-          Wir sind einverstanden, dass die Orga der Krachparade diese Angaben zur Planung der Krachparade 2027
-          speichert. Alle Angaben, auch die Telefonnummern, löschen wir drei Monate nach der Krachparade (am{" "}
+          Wir sind einverstanden, dass die Orga {eventGenitive(event)} diese Angaben zur Planung
+          {" "}{eventGenitive(event)} am {dDayLabel} speichert. Alle Angaben, auch die Telefonnummern, löschen wir drei Monate nach {eventDative(event)} (am{" "}
           {retentionEndLabel}). Eine Bestätigung schicken wir per E-Mail.
         </Confirm>
         <p className="text-sm">

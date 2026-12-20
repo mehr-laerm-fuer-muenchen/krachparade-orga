@@ -10,7 +10,7 @@ import { todayInBerlin } from "@/lib/dday";
 import { PlanCycleError } from "@/lib/plan-engine";
 
 export const metadata: Metadata = {
-  title: "Meine Aufgaben – Krachparade Orga",
+  title: "Meine Aufgaben",
 };
 
 const NOTICE = "rounded-md border border-line bg-surface px-4 py-3 text-muted";

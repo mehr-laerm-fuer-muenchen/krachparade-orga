@@ -12,8 +12,16 @@ import { MAIN_NAV, isActiveTab } from "@/lib/nav";
  */
 export type NavBadges = Partial<Record<string, ReactNode>>;
 
-/** Navigation in the header, only on wide screens. */
-export function MainNav({ className = "", badges }: { className?: string; badges?: NavBadges }) {
+/** Navigation in the header, only on wide screens. `labels` replace the fixed label per nav target (spec 041). */
+export function MainNav({
+  className = "",
+  badges,
+  labels,
+}: {
+  className?: string;
+  badges?: NavBadges;
+  labels?: Partial<Record<string, ReactNode>>;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Hauptnavigation" className={className}>
@@ -31,7 +39,7 @@ export function MainNav({ className = "", badges }: { className?: string; badges
                     : "text-header-muted hover:bg-white/8 hover:text-header-text"
                 }`}
               >
-                {item.label}
+                {labels?.[item.href] ? <span className="max-w-56 truncate">{labels[item.href]}</span> : item.label}
                 {item.badge ? (
                   <span className="rounded-sm border border-header-muted/50 px-1 text-[11px] leading-4 font-semibold text-header-muted">
                     {item.badge}

@@ -29,7 +29,7 @@ test.describe("Login", () => {
     await page.goto("/login?error=AccessDenied");
     await expect(
       page.getByText(
-        "Dieses Google-Konto ist nicht für die Krachparade Orga freigeschaltet. Melde dich bei einem Admin."
+        "Dieses Google-Konto ist nicht für „Krachparade Orga“ freigeschaltet. Melde dich bei einem Admin."
       )
     ).toBeVisible();
     await expectNoHorizontalScroll(page);

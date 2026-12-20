@@ -11,7 +11,7 @@ export type NavItem = {
 export const MAIN_NAV: readonly NavItem[] = [
   { href: "/", label: "Plan" },
   // Spec 030 (Franz): right after "Plan".
-  { href: "/krachparade", label: "Krachparade" },
+  { href: "/krachparade", label: "Tagesablauf" },
   { href: "/arbeitskreise", label: "AKs" },
   { href: "/protokolle", label: "Protokolle" },
   { href: "/meine", label: "Meine Aufgaben" },

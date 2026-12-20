@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Docs site (spec 041): Vue, the React rules do not fit.
+    "doku/**",
   ]),
 ]);
 

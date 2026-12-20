@@ -13,7 +13,7 @@ import { getCurrentEdition } from "@/db/editions";
 import { formatGermanDateTime } from "@/lib/date-time";
 
 export const metadata: Metadata = {
-  title: "Voranmeldung – Krachparade Orga",
+  title: "Voranmeldung",
 };
 
 // The id is only known at request time (as on /kollektive/[id]).
