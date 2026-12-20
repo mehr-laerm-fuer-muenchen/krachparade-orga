@@ -1,20 +1,34 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { setPreregistrationLocation, setPreregistrationWindow, setRegistrationWindow } from "@/db/collectives";
-import { getCurrentEdition } from "@/db/editions";
+import {
+  claimConfirmation,
+  claimPreregistrationConfirmation,
+  getPreregistration,
+  getRegistration,
+  releaseConfirmation,
+  releasePreregistrationConfirmation,
+  setPreregistrationLocation,
+  setPreregistrationWindow,
+  setRegistrationWindow,
+} from "@/db/collectives";
+import { getCurrentEdition, PUBLIC_EDITION_TAG } from "@/db/editions";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
 import { collectivePreregistrations, collectiveRegistrations, type Member } from "@/db/schema";
+import { confirmationMail } from "@/lib/collectives/confirmation-mail";
 import { NOTE_MAX } from "@/lib/collectives/limits";
 import { PREREGISTRATION_STATUSES, REGISTRATION_STATUSES } from "@/lib/collectives/options";
+import { preregistrationMail } from "@/lib/collectives/preregistration-mail";
 import { preregistrationLocationInput } from "@/lib/collectives/preregistration-schema";
+import { canResend } from "@/lib/collectives/resend";
 import { isPastRetention, retentionEnd } from "@/lib/collectives/retention";
 import { windowError } from "@/lib/collectives/window";
 import { formatGermanDate, todayInBerlin } from "@/lib/dday";
+import { sendMail, type OutgoingMail } from "@/lib/mail/send";
 
 // Spec 031: evaluating registrations on /kollektive. Every signed-in, active
 // member may set status and note; deleting and the registration window are
@@ -94,6 +108,53 @@ export async function setRegistrationNote(registrationId: unknown, note: unknown
   return { ok: true };
 }
 
+const RESEND_TOO_EARLY =
+  "Die Mail ist vielleicht gerade noch unterwegs. Bitte versuch es in zwei Minuten noch einmal.";
+const RESEND_ALREADY_SENT = "Die Bestätigung ist schon raus.";
+const RESEND_FAILED =
+  "Die Mail ging nicht raus. Vielleicht ist das Tageslimit erreicht, dann versuch es morgen noch einmal.";
+
+/**
+ * Sends a missing confirmation (spec 039). It is marked as sent first
+ * (`claim`), so two clicks never send two mails, and unmarked (`release`) if
+ * the mail does not go out.
+ */
+async function sendMissingConfirmation(
+  entry: { confirmationSentAt: Date | null; createdAt: Date },
+  mail: OutgoingMail,
+  claim: (now: Date) => Promise<boolean>,
+  release: () => Promise<void>
+): Promise<CollectiveActionResult> {
+  if (entry.confirmationSentAt) return { ok: false, message: RESEND_ALREADY_SENT };
+  const now = new Date();
+  if (!canResend(entry.createdAt, now)) return { ok: false, message: RESEND_TOO_EARLY };
+  if (!(await claim(now))) return { ok: false, message: RESEND_ALREADY_SENT };
+  if (!(await sendMail(mail))) {
+    await release();
+    return { ok: false, message: RESEND_FAILED };
+  }
+  return { ok: true };
+}
+
+/** For every active member, like status and note. The addresses come from the database. */
+export async function resendConfirmation(registrationId: unknown): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  const parsedId = id.safeParse(registrationId);
+  if (!parsedId.success) return { ok: false, message: NOT_FOUND };
+  const edition = await getCurrentEdition();
+  const entry = edition ? await getRegistration(edition.id, parsedId.data) : null;
+  if (!edition || !entry) return { ok: false, message: NOT_FOUND };
+  const result = await sendMissingConfirmation(
+    entry,
+    confirmationMail(entry, edition.dDay),
+    (now) => claimConfirmation(entry.id, now),
+    () => releaseConfirmation(entry.id)
+  );
+  revalidate(entry.id);
+  return result;
+}
+
 export async function deleteRegistration(registrationId: unknown): Promise<CollectiveActionResult> {
   const actor = await loadActor();
   if (!actor) return { ok: false, message: NO_ACCESS };
@@ -123,7 +184,7 @@ export async function updateRegistrationWindow(opensOn: unknown, closesOn: unkno
   if (empty(opensOn) && empty(closesOn)) {
     await setRegistrationWindow(edition.id, null, null);
     revalidate();
-    revalidatePath("/anmeldung");
+    updateTag(PUBLIC_EDITION_TAG);
     return { ok: true };
   }
   const opens = isoDate.safeParse(opensOn);
@@ -133,7 +194,7 @@ export async function updateRegistrationWindow(opensOn: unknown, closesOn: unkno
   if (error) return { ok: false, message: error };
   await setRegistrationWindow(edition.id, opens.data, closes.data);
   revalidate();
-  revalidatePath("/anmeldung");
+  updateTag(PUBLIC_EDITION_TAG);
   return { ok: true };
 }
 
@@ -225,6 +286,32 @@ export async function setPreregistrationNote(
   return { ok: true };
 }
 
+/** Like `resendConfirmation`, with the current invitation to the meeting. */
+export async function resendPreregistrationConfirmation(
+  preregistrationId: unknown
+): Promise<CollectiveActionResult> {
+  const actor = await loadActor();
+  if (!actor) return { ok: false, message: NO_ACCESS };
+  const parsedId = id.safeParse(preregistrationId);
+  if (!parsedId.success) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  const edition = await getCurrentEdition();
+  const entry = edition ? await getPreregistration(edition.id, parsedId.data) : null;
+  if (!edition || !entry) return { ok: false, message: PREREGISTRATION_NOT_FOUND };
+  const mail = preregistrationMail(entry, edition.dDay, {
+    eventDate: edition.preregistrationEventDate,
+    eventTime: edition.preregistrationEventTime,
+    eventLocation: edition.preregistrationEventLocation,
+  });
+  const result = await sendMissingConfirmation(
+    entry,
+    mail,
+    (now) => claimPreregistrationConfirmation(entry.id, now),
+    () => releasePreregistrationConfirmation(entry.id)
+  );
+  revalidatePreregistration(entry.id);
+  return result;
+}
+
 export async function deletePreregistration(preregistrationId: unknown): Promise<CollectiveActionResult> {
   const actor = await loadActor();
   if (!actor) return { ok: false, message: NO_ACCESS };
@@ -259,7 +346,7 @@ export async function updatePreregistrationWindow(
   if (empty(opensOn) && empty(closesOn)) {
     await setPreregistrationWindow(edition.id, null, null);
     revalidatePreregistration();
-    revalidatePath("/voranmeldung");
+    updateTag(PUBLIC_EDITION_TAG);
     return { ok: true };
   }
   const opens = isoDate.safeParse(opensOn);
@@ -269,7 +356,7 @@ export async function updatePreregistrationWindow(
   if (error) return { ok: false, message: error };
   await setPreregistrationWindow(edition.id, opens.data, closes.data);
   revalidatePreregistration();
-  revalidatePath("/voranmeldung");
+  updateTag(PUBLIC_EDITION_TAG);
   return { ok: true };
 }
 

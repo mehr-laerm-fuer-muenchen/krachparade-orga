@@ -16,6 +16,21 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "039-anmeldung-entlasten",
+    date: "2026-12-20",
+    title: "Fehlende Bestätigungen nachsenden",
+    items: [
+      {
+        lead: "Siehst du in der Liste",
+        text: "Unter „Kollektive“ steht „Bestätigung fehlt“, wenn die Mail an ein Kollektiv nicht rausging.",
+      },
+      {
+        lead: "Mit einem Klick nachsenden",
+        text: "Öffne die Anmeldung und tippe auf „Bestätigung jetzt senden“.",
+      },
+    ],
+  },
+  {
     id: "038-startseite-anmeldelink",
     date: "2026-12-19",
     title: "Startseite zeigt die offene Anmeldung",

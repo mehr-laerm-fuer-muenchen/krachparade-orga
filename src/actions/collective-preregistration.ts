@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { countPreregistrations, preregistrationExists, preregistrationRow } from "@/db/collectives";
@@ -105,19 +104,18 @@ export async function submitPreregistration(
   }
 
   try {
-    if (await preregistrationExists(edition.id, data.collectiveName, data.contactEmail)) {
-      return { ok: false, message: ERROR_DUPLICATE };
-    }
-    if ((await countPreregistrations(edition.id)) >= MAX_REGISTRATIONS) {
-      return { ok: false, message: ERROR_FULL };
-    }
+    const [exists, total] = await Promise.all([
+      preregistrationExists(edition.id, data.collectiveName, data.contactEmail),
+      countPreregistrations(edition.id),
+    ]);
+    if (exists) return { ok: false, message: ERROR_DUPLICATE };
+    if (total >= MAX_REGISTRATIONS) return { ok: false, message: ERROR_FULL };
     const [row] = await db
       .insert(collectivePreregistrations)
       .values(preregistrationRow(data, edition.id, new Date()))
       .onConflictDoNothing()
       .returning({ id: collectivePreregistrations.id });
     if (!row) return { ok: false, message: ERROR_DUPLICATE };
-    revalidatePath("/kollektive");
     // Exactly one confirmation mail per stored preregistration, sent after
     // the response so the form does not wait for the mail server.
     const mail = preregistrationMail(data, edition.dDay, {

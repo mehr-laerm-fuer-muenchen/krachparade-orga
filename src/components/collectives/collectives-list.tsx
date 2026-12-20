@@ -13,7 +13,7 @@ import {
   type RegistrationStatus,
   type Vehicle,
 } from "@/lib/collectives/options";
-import { RegistrationStatusPill } from "./status-pill";
+import { MissingConfirmation, RegistrationStatusPill } from "./status-pill";
 
 /** Only what the list shows; no contact details reach the browser here. */
 export type CollectiveListEntry = {
@@ -27,6 +27,8 @@ export type CollectiveListEntry = {
   genres: string[];
   /** "18.11.2026" */
   createdLabel: string;
+  /** The confirmation mail did not go out (spec 039). */
+  confirmationMissing: boolean;
 };
 
 type YesNoFilter = "" | "yes" | "no";
@@ -154,6 +156,7 @@ export function CollectivesList({ entries }: { entries: CollectiveListEntry[] })
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{entry.collectiveName}</span>
                     <RegistrationStatusPill status={entry.status} />
+                    {entry.confirmationMissing ? <MissingConfirmation /> : null}
                   </span>
                   <span className="text-sm text-muted">
                     {VEHICLE_SHORT_LABELS[entry.vehicle]} · TÜV {yesNo(entry.tuev)} · Soundkopplung{" "}
@@ -190,7 +193,10 @@ export function CollectivesList({ entries }: { entries: CollectiveListEntry[] })
                     <td className="px-4 py-2">{yesNo(entry.soundCoupling)}</td>
                     <td className="px-4 py-2">{HOME_BASE_LABELS[entry.homeBase]}</td>
                     <td className="px-4 py-2">
-                      <RegistrationStatusPill status={entry.status} />
+                      <span className="flex flex-wrap items-center gap-2">
+                        <RegistrationStatusPill status={entry.status} />
+                        {entry.confirmationMissing ? <MissingConfirmation /> : null}
+                      </span>
                     </td>
                     <td className="px-4 py-2 tabular-nums">{entry.createdLabel}</td>
                   </tr>

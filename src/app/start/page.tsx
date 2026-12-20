@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { getCurrentEdition } from "@/db/editions";
+import { getPublicEdition } from "@/db/editions";
 import { openForms, type OpenForm } from "@/lib/collectives/open-forms";
 import { turnstileEnvFromProcess, turnstileMode } from "@/lib/collectives/turnstile";
 import { formatGermanDate, todayInBerlin } from "@/lib/dday";
@@ -20,7 +20,8 @@ const PRIMARY = `${BUTTON} bg-primary text-on-primary`;
 const SECONDARY = `${BUTTON} border border-line bg-surface`;
 
 /**
- * Public forms that are open today (spec 038), checked on every request.
+ * Public forms that are open today (spec 038). The windows come from the
+ * cache (spec 039), "today" is checked on every request.
  * Empty if the forms would refuse visitors anyway (Turnstile keys missing) or
  * the database is down: the start page itself must always load.
  */
@@ -29,7 +30,7 @@ const loadOpenForms = cache(async (): Promise<{ dDay: string; forms: OpenForm[] 
   const none = { dDay: "", forms: [] };
   if (turnstileMode(turnstileEnvFromProcess()).mode === "misconfigured") return none;
   try {
-    const edition = await getCurrentEdition();
+    const edition = await getPublicEdition();
     if (!edition) return none;
     return { dDay: formatGermanDate(edition.dDay), forms: openForms(edition, todayInBerlin(new Date())) };
   } catch {

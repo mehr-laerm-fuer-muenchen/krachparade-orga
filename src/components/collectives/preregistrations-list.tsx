@@ -7,7 +7,7 @@ import {
   PREREGISTRATION_STATUS_LABELS,
   type PreregistrationStatus,
 } from "@/lib/collectives/options";
-import { PreregistrationStatusPill } from "./status-pill";
+import { MissingConfirmation, PreregistrationStatusPill } from "./status-pill";
 
 /** Only what the list shows; contact details stay on the detail page. */
 export type PreregistrationListEntry = {
@@ -17,6 +17,8 @@ export type PreregistrationListEntry = {
   status: PreregistrationStatus;
   /** "18.11.2026" */
   createdLabel: string;
+  /** The confirmation mail did not go out (spec 039). */
+  confirmationMissing: boolean;
 };
 
 const SELECT = "min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base desk:w-auto";
@@ -92,6 +94,7 @@ export function PreregistrationsList({ entries }: { entries: PreregistrationList
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{entry.collectiveName}</span>
                     <PreregistrationStatusPill status={entry.status} />
+                    {entry.confirmationMissing ? <MissingConfirmation /> : null}
                   </span>
                   <span className="text-sm break-words text-muted">
                     {entry.contactName} · {entry.createdLabel}
@@ -124,7 +127,10 @@ export function PreregistrationsList({ entries }: { entries: PreregistrationList
                     </td>
                     <td className="px-4 py-2">{entry.contactName}</td>
                     <td className="px-4 py-2">
-                      <PreregistrationStatusPill status={entry.status} />
+                      <span className="flex flex-wrap items-center gap-2">
+                        <PreregistrationStatusPill status={entry.status} />
+                        {entry.confirmationMissing ? <MissingConfirmation /> : null}
+                      </span>
                     </td>
                     <td className="px-4 py-2 tabular-nums">{entry.createdLabel}</td>
                   </tr>

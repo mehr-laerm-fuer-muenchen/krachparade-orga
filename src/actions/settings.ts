@@ -1,11 +1,11 @@
 "use server";
 
 import { and, eq, max, ne } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { listDepartments } from "@/db/departments";
-import { getCurrentEdition } from "@/db/editions";
+import { getCurrentEdition, PUBLIC_EDITION_TAG } from "@/db/editions";
 import { db } from "@/db/index";
 import { findMemberById } from "@/db/members";
 import { departments, editions, members } from "@/db/schema";
@@ -54,6 +54,7 @@ export async function updateDDay(_prev: ActionState, formData: FormData): Promis
     .returning({ id: editions.id });
   if (updated.length === 0) return fail("Keine aktuelle Ausgabe gefunden.");
 
+  updateTag(PUBLIC_EDITION_TAG);
   refresh();
   return { ok: true, message: "Datum der Krachparade gespeichert." };
 }

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type {
   EventSize,
   HomeBase,
@@ -121,6 +121,27 @@ export async function setRegistrationWindow(editionId: string, opensOn: string |
     .where(eq(editions.id, editionId));
 }
 
+/**
+ * Spec 039: marks the confirmation as sent before sending it again. False if
+ * it already is, so two clicks at the same time send only one mail.
+ */
+export async function claimConfirmation(id: string, now: Date): Promise<boolean> {
+  const claimed = await db
+    .update(collectiveRegistrations)
+    .set({ confirmationSentAt: now })
+    .where(and(eq(collectiveRegistrations.id, id), isNull(collectiveRegistrations.confirmationSentAt)))
+    .returning({ id: collectiveRegistrations.id });
+  return claimed.length > 0;
+}
+
+/** Back to "not sent" after a failed attempt. */
+export async function releaseConfirmation(id: string) {
+  await db
+    .update(collectiveRegistrations)
+    .set({ confirmationSentAt: null })
+    .where(eq(collectiveRegistrations.id, id));
+}
+
 // Spec 037: preregistrations of collectives (/voranmeldung).
 
 /** A stored preregistration with the status narrowed to its options. */
@@ -217,4 +238,22 @@ export async function setPreregistrationLocation(editionId: string, location: Pr
       preregistrationEventLocation: location.eventLocation,
     })
     .where(eq(editions.id, editionId));
+}
+
+/** Spec 039: like `claimConfirmation`, for a preregistration. */
+export async function claimPreregistrationConfirmation(id: string, now: Date): Promise<boolean> {
+  const claimed = await db
+    .update(collectivePreregistrations)
+    .set({ confirmationSentAt: now })
+    .where(and(eq(collectivePreregistrations.id, id), isNull(collectivePreregistrations.confirmationSentAt)))
+    .returning({ id: collectivePreregistrations.id });
+  return claimed.length > 0;
+}
+
+/** Back to "not sent" after a failed attempt. */
+export async function releasePreregistrationConfirmation(id: string) {
+  await db
+    .update(collectivePreregistrations)
+    .set({ confirmationSentAt: null })
+    .where(eq(collectivePreregistrations.id, id));
 }

@@ -1,9 +1,47 @@
 import { eq } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 import { db } from "./index";
 import { editions, type Edition } from "./schema";
 
-/** The current edition, or undefined before the first seed. */
-export async function getCurrentEdition(): Promise<Edition | undefined> {
+/** The current edition, or undefined before the first seed. Queried once per request (React `cache`). */
+export const getCurrentEdition = cache(async (): Promise<Edition | undefined> => {
   const [edition] = await db.select().from(editions).where(eq(editions.isCurrent, true)).limit(1);
   return edition;
+});
+
+/** Call `updateTag` with this after changing the D-Day or a window of an edition. */
+export const PUBLIC_EDITION_TAG = "edition";
+
+export type PublicEdition = Pick<
+  Edition,
+  | "dDay"
+  | "registrationOpensOn"
+  | "registrationClosesOn"
+  | "preregistrationOpensOn"
+  | "preregistrationClosesOn"
+>;
+
+/**
+ * D-Day and windows for the pages without login (spec 039), cached across
+ * requests so visitors and bots do not keep the database awake. "Today" is
+ * never part of it, and the server actions check the window with
+ * `getCurrentEdition`. Null before the first seed.
+ */
+export async function getPublicEdition(): Promise<PublicEdition | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(PUBLIC_EDITION_TAG);
+  const [edition] = await db
+    .select({
+      dDay: editions.dDay,
+      registrationOpensOn: editions.registrationOpensOn,
+      registrationClosesOn: editions.registrationClosesOn,
+      preregistrationOpensOn: editions.preregistrationOpensOn,
+      preregistrationClosesOn: editions.preregistrationClosesOn,
+    })
+    .from(editions)
+    .where(eq(editions.isCurrent, true))
+    .limit(1);
+  return edition ?? null;
 }

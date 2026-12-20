@@ -1,19 +1,20 @@
 import { asc, count, eq } from "drizzle-orm";
+import { cache } from "react";
 import type { DepartmentWithGroup } from "@/lib/department-groups";
 import { db } from "./index";
 import { departments, meetingItems, members, workingGroupMembers, workingGroups, type WorkingGroup } from "./schema";
 
 /** Working groups of an edition in their display order. */
-export async function listWorkingGroups(editionId: string): Promise<WorkingGroup[]> {
+export const listWorkingGroups = cache(async (editionId: string): Promise<WorkingGroup[]> => {
   return db
     .select()
     .from(workingGroups)
     .where(eq(workingGroups.editionId, editionId))
     .orderBy(asc(workingGroups.sortOrder), asc(workingGroups.name));
-}
+});
 
 /** Who takes part where: names only, never e-mail addresses. */
-export async function listWorkingGroupMembers(editionId: string) {
+export const listWorkingGroupMembers = cache(async (editionId: string) => {
   return db
     .select({
       workingGroupId: workingGroupMembers.workingGroupId,
@@ -26,7 +27,7 @@ export async function listWorkingGroupMembers(editionId: string) {
     .innerJoin(members, eq(members.id, workingGroupMembers.memberId))
     .where(eq(workingGroups.editionId, editionId))
     .orderBy(asc(members.name));
-}
+});
 
 /** Number of minutes items per department of the edition (only departments in use). */
 export async function countDepartmentUsage(editionId: string): Promise<Map<string, number>> {

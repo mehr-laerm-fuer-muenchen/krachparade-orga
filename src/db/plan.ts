@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq } from "drizzle-orm";
+import { cache } from "react";
 import { withoutOngoing } from "@/lib/ak-workspace";
 import { todayInBerlin } from "@/lib/dday";
 import { dateToDay } from "@/lib/plan-days";
@@ -47,8 +48,10 @@ export type LoadedPlan = {
  * The plan of an edition (spec 006): elements, links and open to-dos per
  * element. Read only. "Laufende Aufgaben" (spec 018) are left out here, the
  * one central place: they never reach the engine, Gantt, lists or choices.
+ * Like the loaders below once per request (React `cache`, spec 039): callers
+ * share the result and must not change it.
  */
-export async function loadPlan(editionId: string): Promise<LoadedPlan> {
+export const loadPlan = cache(async (editionId: string): Promise<LoadedPlan> => {
   const [edition] = await db
     .select({ dDay: editions.dDay })
     .from(editions)
@@ -121,7 +124,7 @@ export async function loadPlan(editionId: string): Promise<LoadedPlan> {
     })),
     links: plan.links,
   };
-}
+});
 
 /** A "Laufende Aufgaben" element (spec 018): one per department, no dates. */
 export type LoadedOngoingElement = {
@@ -178,9 +181,9 @@ export type LoadedPlanNote = {
  * To-dos (in their order) and notes (newest first) of an edition's plan for
  * the detail panel (spec 007). Names only, never e-mail addresses. Read only.
  */
-export async function loadPlanDetails(
+export const loadPlanDetails = cache(async (
   editionId: string
-): Promise<{ todos: LoadedPlanTodo[]; notes: LoadedPlanNote[] }> {
+): Promise<{ todos: LoadedPlanTodo[]; notes: LoadedPlanNote[] }> => {
   const [todos, notes] = await Promise.all([
     db
       .select({
@@ -219,13 +222,13 @@ export async function loadPlanDetails(
     todos: todos.map((todo) => ({ ...todo, anchor: todo.anchor === "end" ? "end" : "start" })),
     notes,
   };
-}
+});
 
 /**
  * Choices of the detail panel (spec 008): departments with their working
  * group and active members. Names only, never e-mail addresses.
  */
-export async function loadPlanOptions(editionId: string) {
+export const loadPlanOptions = cache(async (editionId: string) => {
   const [departmentRows, memberRows] = await Promise.all([
     db
       .select({ id: departments.id, name: departments.name, workingGroupId: departments.workingGroupId })
@@ -239,7 +242,7 @@ export async function loadPlanOptions(editionId: string) {
       .orderBy(asc(members.name)),
   ]);
   return { departments: departmentRows, members: memberRows };
-}
+});
 
 export type LoadedPlanChange = { id: string; memberName: string | null; createdAt: Date; summary: string };
 
