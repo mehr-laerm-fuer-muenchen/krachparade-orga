@@ -69,7 +69,7 @@ Danach baut GitHub auch die Vorschauen. Zwei Workflows teilen sich die Arbeit:
 
 8. Offene PRs schließen oder mergen, damit die alte App keine Vorschau mehr hat. Dann dort die **Preview Deployments** abschalten. Sonst wollen zwei Apps dieselbe Adresse.
 9. GitHub → Settings → Secrets and variables → Actions → **Variables**: `IMAGE_VORSCHAU` = `an`.
-10. Einen Test-PR öffnen. „Vorschau-Image“ wird grün, „Vorschau“ beim ersten Mal rot: Das neue Paket ist noch privat. Paket `krachparade-orga-vorschau` auf **Public** stellen und „Vorschau“ neu starten (**Re-run failed jobs**).
+10. Einen Test-PR öffnen. „Vorschau-Image“ und „Vorschau“ werden grün. Wird „Vorschau“ beim ersten Mal rot, ist das neue Paket vermutlich noch privat: Paket `krachparade-orga-vorschau` auf **Public** stellen und „Vorschau“ neu starten (**Re-run failed jobs**).
 11. Prüfen: Die Vorschau läuft, der Dev-Login klappt und zeigt nur Demo-Daten. Im PR steht der Status „Vorschau“ mit Link.
 12. Noch einen Commit schicken: Die Vorschau zeigt den neuen Stand. PR schließen: Vorschau und Images verschwinden. Das allerletzte Image eines Pakets behält GitHub.
 13. Nach zwei Wochen ohne Probleme kann die alte App weg.
