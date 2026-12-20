@@ -263,7 +263,12 @@ test.describe("Kollektiv-Voranmeldung", () => {
       const link = preArea.getByRole("link", { name }).filter({ visible: true });
       await expect(link).toHaveCount(1);
       // Spec 039: the list says when the confirmation mail is missing.
-      const listRow = preArea.getByRole("listitem").or(preArea.getByRole("row")).filter({ has: link });
+      const listRow = preArea
+        .getByRole("listitem")
+        .or(preArea.getByRole("row"))
+        .filter({ hasText: name })
+        .filter({ visible: true });
+      await expect(listRow).toHaveCount(1);
       await expect(listRow.getByText("Bestätigung fehlt")).toHaveCount(mailSent ? 0 : 1);
       await link.click();
       await expect(page).toHaveURL(/\/kollektive\/voranmeldung\/[0-9a-f-]+$/);
