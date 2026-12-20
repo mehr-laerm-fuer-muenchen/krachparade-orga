@@ -1,0 +1,20 @@
+# Never into the image (spec 040): secrets, git history, local files.
+**/.env*
+.git
+.github
+.claude
+.next
+node_modules
+docker
+docs
+e2e
+playwright-report
+test-results
+blob-report
+coverage
+triage-out
+*.md
+*.log
+*.pem
+*.dump
+*.tsbuildinfo

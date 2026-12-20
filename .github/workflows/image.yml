@@ -1,0 +1,188 @@
+name: Image
+
+# Builds the app as a Docker image, tests it briefly and uploads it to the
+# GitHub registry (spec 040). Coolify only downloads and starts it, nothing is
+# built on the server any more. Guide: docs/betrieb/images.md.
+#
+# Runs after "Prüfungen" on main is green, for exactly that commit. By hand:
+# Actions → Image → Run workflow (latest commit on main).
+#
+# The deploy only runs with the repository variable IMAGE_DEPLOY=an. Until the
+# switch in Coolify is done, the workflow just builds and uploads.
+
+on:
+  workflow_run:
+    workflows: ["Prüfungen"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One after the other, so an older commit never overtakes a newer one.
+concurrency:
+  group: image-main
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/mehr-laerm-fuer-muenchen/krachparade-orga
+  # For workflow_run, github.sha is the latest main, not the checked commit.
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  image:
+    name: Bauen, testen, hochladen
+    # workflow_run also fires for pull requests; only pushes to main count.
+    if: >-
+      github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: Image bauen
+        run: |
+          docker build \
+            --build-arg NODE_VERSION="$(cat .node-version)" \
+            --build-arg GIT_SHA="$COMMIT" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$COMMIT" \
+            -t "$IMAGE:sha-$COMMIT" .
+
+      - name: Kurztest
+        run: bash scripts/image-test.sh "$IMAGE:sha-$COMMIT" "$COMMIT"
+
+      - name: Hochladen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$COMMIT"
+          echo "Image: \`$IMAGE:sha-$COMMIT\`" >> "$GITHUB_STEP_SUMMARY"
+
+  freigeben:
+    name: Als main freigeben
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    outputs:
+      aktuell: ${{ steps.stand.outputs.aktuell }}
+    steps:
+      # The app must never run ahead of the database: wait for the latest
+      # "Schema Production" run and stop if it failed.
+      - name: Auf Schema Production warten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            lauf=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/db-production.yml/runs?branch=main&per_page=1" \
+              --jq '.workflow_runs[0] | if . == null then "completed success" else "\(.status) \(.conclusion)" end')
+            case "$lauf" in
+              "completed success") echo "Schema ist auf dem Stand."; exit 0 ;;
+              completed*)
+                echo "::error::Der letzte Lauf von Schema Production ist nicht grün ($lauf). Nichts freigegeben. Erst klären, dann diesen Workflow neu starten."
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Schema Production ist nach 10 Minuten nicht fertig. Nichts freigegeben."
+          exit 1
+
+      - name: Noch der neueste Commit?
+        id: stand
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          neuester=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$neuester" = "$COMMIT" ]; then
+            echo "aktuell=ja" >> "$GITHUB_OUTPUT"
+          else
+            echo "aktuell=nein" >> "$GITHUB_OUTPUT"
+            echo "Auf main ist schon ein neuerer Commit, dieser wird übersprungen." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Namen main setzen
+        if: steps.stand.outputs.aktuell == 'ja'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "$IMAGE:main" "$IMAGE:sha-$COMMIT"
+
+  deploy:
+    name: Deploy
+    needs: freigeben
+    if: vars.IMAGE_DEPLOY == 'an' && needs.freigeben.outputs.aktuell == 'ja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only main may use this environment; it holds the Coolify token.
+    environment: production
+    steps:
+      - name: Coolify Bescheid geben
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ] || [ -z "$COOLIFY_TOKEN" ]; then
+            echo "::error::COOLIFY_WEBHOOK oder COOLIFY_TOKEN fehlt (Settings → Environments → production)."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null --max-time 30 \
+            -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+
+      # If the download fails, Coolify may quietly start the old image again.
+      - name: Läuft wirklich die neue Version?
+        run: |
+          for _ in $(seq 1 30); do
+            html=$(curl -s --max-time 10 https://krachparade-orga.de/login || true)
+            case "$html" in
+              *"data-dpl-id=\"$COMMIT\""*)
+                echo "Live: $COMMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Nach 5 Minuten läuft noch nicht die neue Version. Bitte in Coolify nachsehen."
+          exit 1
+
+  aufraeumen:
+    name: Alte Images löschen
+    needs: freigeben
+    if: needs.freigeben.outputs.aktuell == 'ja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      # Keeps the 10 newest images and whatever is called main.
+      - name: Nur die letzten 10 behalten
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pfad="orgs/$GITHUB_REPOSITORY_OWNER/packages/container/krachparade-orga/versions"
+          gh api --paginate "$pfad?per_page=100" | jq -rs \
+            'add | sort_by(.created_at) | reverse | .[10:][]
+             | select((.metadata.container.tags | index("main")) == null) | .id' |
+            while read -r id; do
+              gh api -X DELETE "$pfad/$id"
+            done

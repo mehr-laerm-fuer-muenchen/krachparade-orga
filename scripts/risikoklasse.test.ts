@@ -70,6 +70,9 @@ describe("bestimmeRisikoklasse", () => {
       "drizzle.prod.config.ts",
       "package.json",
       "next.config.ts",
+      // Spec 040: image of the app.
+      "Dockerfile",
+      ".dockerignore",
       "AGENTS.md",
       "CLAUDE.md",
       ".claude/settings.json",

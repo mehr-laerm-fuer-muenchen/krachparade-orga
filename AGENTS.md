@@ -44,7 +44,8 @@ src/components/   UI-Bausteine
 e2e/              Klicktests (Playwright)
 docs/specs/       Specs; Vorlage docs/specs/_vorlage.md
 agents/           risikoklassen.json: Risikoklassen maschinenlesbar
-scripts/          risikoklasse.ts: stuft geänderte Dateien ein (für die Workflows)
+scripts/          risikoklasse.ts: stuft geänderte Dateien ein (für die Workflows); image-test.sh: Kurztest des Images
+Dockerfile        Image der App für Coolify, gebaut vom Workflow „Image“ (docs/betrieb/images.md)
 docker/           lokale Test-Datenbank (Postgres + Neon-HTTP-Proxy), Anleitung in docker/README.md
 ```
 
@@ -143,7 +144,7 @@ Maschinenlesbare Fassung: `agents/risikoklassen.json`, ausgewertet von `scripts/
 - Alles mit `prod`: Skripte `db:push:prod`, `db:seed:prod` und der `--prod`-Teil in `src/db/seed.ts`
 - `next.config.*`
 - `.env*` (auch `.env.example`)
-- Prüf- und Laufzeit-Konfiguration: `package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tsconfig.json`, `.node-version`, `pnpm-workspace.yaml`, `vitest.config.*`, `playwright.config.*`, `.gitignore`, `.npmrc`
+- Prüf- und Laufzeit-Konfiguration: `package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tsconfig.json`, `.node-version`, `pnpm-workspace.yaml`, `vitest.config.*`, `playwright.config.*`, `.gitignore`, `.npmrc`, `Dockerfile`, `.dockerignore` (Image der App, Spec 040)
 - Schema-Änderungen in `src/db/schema.ts`, die Tabellen oder Spalten löschen oder umbenennen, Typen ändern oder `NOT NULL` ohne Default auf bestehende Spalten setzen; jedes `DROP`, `RENAME`, `ALTER … TYPE`, `TRUNCATE`, `DELETE` in SQL oder Skripten
 - Die Zeile `Freigabe:` (bzw. historisch `Freigabe Franz:`) in `docs/specs/**`
 
@@ -207,7 +208,7 @@ Keine Stil-Kleinigkeiten melden, die Lint nicht bemängelt. Jeder Befund mit Dat
 
 Ablauf: Issue mit Label `spec`, Titel `NNN-kurzname`, Text = Spec → eine Entwickler:in setzt Label `go` → Workflow „Build-Agent“ prüft den Titel gegen `^[0-9]{3}-[a-z0-9-]+$`, schreibt die Spec mit Go-Vermerk nach `docs/specs/`, Claude Code baut auf Zweig `agent/NNN-kurzname` → Nachprüfung der Risikoklasse → PR mit „Closes #n“ → bei A/B ohne Datenbank Auto-Merge, sobald „Prüfungen“ und „Klicktests“ grün sind und eine Entwickler:in freigegeben hat (geht nur in öffentlichen Repos oder mit bezahltem GitHub-Plan; sonst mergt eine Entwickler:in von Hand) → „✅ Gemergt“ im Issue (Workflow „Abschluss-Meldung“). Rote Prüfungen: Workflow „Fix-Agent“, höchstens 3 Versuche. Issue-Texte erreichen Befehle nur über Dateien oder env-Variablen, nie direkt in `run:`.
 
-Secrets: `CLAUDE_CODE_OAUTH_TOKEN`, `KPORGA_BOT_CLIENT_ID`, `KPORGA_BOT_PRIVATE_KEY` (eigene GitHub App), `DEV_DATABASE_URL`; für den Schema-Abgleich zusätzlich `PREVIEW_DATABASE_URL` (optional), `PROD_DATABASE_URL`, `NEON_API_KEY`.
+Secrets: `CLAUDE_CODE_OAUTH_TOKEN`, `KPORGA_BOT_CLIENT_ID`, `KPORGA_BOT_PRIVATE_KEY` (eigene GitHub App), `DEV_DATABASE_URL`; für den Schema-Abgleich zusätzlich `PREVIEW_DATABASE_URL` (optional), `PROD_DATABASE_URL`, `NEON_API_KEY`. Für den Deploy des Images (Spec 040, Umgebung `production`): `COOLIFY_WEBHOOK`, `COOLIFY_TOKEN`; Schalter ist die Repository-Variable `IMAGE_DEPLOY` (`an`/`aus`).
 
 Labels:
 

@@ -1,2 +1,4 @@
 # pnpm patches must keep LF line endings (checksum in pnpm-lock.yaml).
 *.patch text eol=lf
+# Shell scripts run in Linux containers and Git Bash; CRLF breaks them.
+*.sh text eol=lf
