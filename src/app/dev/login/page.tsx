@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { devLogin } from "@/actions/auth";
 import { listDevLoginMembers } from "@/db/members";
@@ -11,6 +12,19 @@ export const metadata: Metadata = {
 
 /** Signs in a seeded test member without Google (local and preview only). */
 export default function DevLoginPage({ searchParams }: PageProps<"/dev/login">) {
+  return (
+    <Suspense fallback={null}>
+      <DevLogin searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/**
+ * Decided at request time, not while building: the same image runs in
+ * production (404) and in previews (spec 040).
+ */
+async function DevLogin({ searchParams }: Pick<PageProps<"/dev/login">, "searchParams">) {
+  await connection();
   if (!isDevLoginEnabled(devLoginEnvFromProcess())) {
     notFound();
   }
