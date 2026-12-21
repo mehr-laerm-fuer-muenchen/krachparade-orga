@@ -258,7 +258,7 @@ export function PreregistrationForm({
         >
           Wir sind einverstanden, dass die Orga {eventGenitive(event)} diese Angaben zur Planung
           {" "}{eventGenitive(event)} am {dDayLabel} speichert. Alle Angaben, auch die Handynummer, löschen wir drei Monate nach {eventDative(event)} (am{" "}
-          {retentionEndLabel}). Eine Bestätigung mit der Einladung zum Vortreffen schicken wir per E-Mail.
+          {retentionEndLabel}). Eine Bestätigung mit der Einladung zum verbindlichen Vortreffen schicken wir per E-Mail.
         </Confirm>
         <p className="text-sm">
           Mehr dazu in unserer{" "}

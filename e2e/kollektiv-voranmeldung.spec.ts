@@ -211,6 +211,8 @@ test.describe("Kollektiv-Voranmeldung", () => {
       const loadedAt = Date.now();
       await expect(guest.page.getByRole("heading", { level: 1, name: /Voranmeldung Krachparade/ })).toBeVisible();
       await expect(guest.page.getByText(/Voranmeldung offen bis/)).toBeVisible();
+      // The Vortreffen is binding: without it no participation.
+      await expect(guest.page.getByText(/verbindlichen Vortreffen\. Die Teilnahme am Vortreffen ist Voraussetzung/)).toBeVisible();
       await expectNoHorizontalScroll(guest.page);
 
       // Empty → message, error at the field and focus on the first field.
