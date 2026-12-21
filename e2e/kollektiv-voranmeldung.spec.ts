@@ -239,7 +239,10 @@ test.describe("Kollektiv-Voranmeldung", () => {
       ).toBeVisible();
       await expect(guest.page.getByRole("heading", { level: 2, name })).toBeVisible();
       await expect(guest.page.getByText(/Spam-Ordner/)).toBeVisible();
-      await expect(guest.page.getByText(/Teilnahme am Vortreffen ist Voraussetzung/)).toBeVisible();
+      // The form page may stay hidden in the DOM; the thanks page shows the sentence in bold.
+      await expect(
+        guest.page.getByRole("strong").filter({ hasText: /Teilnahme am Vortreffen ist Voraussetzung/ })
+      ).toBeVisible();
       await expect(guest.page.getByText(EMAIL)).toHaveCount(0);
       await expect(guest.page.getByText(PHONE)).toHaveCount(0);
       await expectNoHorizontalScroll(guest.page);
