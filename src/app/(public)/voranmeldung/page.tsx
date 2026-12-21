@@ -7,6 +7,7 @@ import { getBranding } from "@/db/branding";
 import { getPublicEdition } from "@/db/editions";
 import { eventAt, formsReady, senderOf } from "@/lib/branding";
 import { newFormToken } from "@/lib/collectives/form-token";
+import { attendanceRequired } from "@/lib/collectives/preregistration-mail";
 import { retentionEnd } from "@/lib/collectives/retention";
 import { turnstileEnvFromProcess, turnstileMode } from "@/lib/collectives/turnstile";
 import { registrationState } from "@/lib/collectives/window";
@@ -89,8 +90,9 @@ async function Preregistration() {
           vorab an – wir brauchen nur den Namen eures Kollektivs und eine Ansprechperson.
         </p>
         <p>
-          Danach bekommt ihr eine Bestätigung per E-Mail mit einer Einladung zu unserem Vortreffen. Die
-          verbindliche Anmeldung mit allen Angaben zu eurem Wagen folgt später.
+          Danach bekommt ihr eine Bestätigung per E-Mail mit einer Einladung zu unserem{" "}
+          <strong>verbindlichen</strong> Vortreffen. {attendanceRequired(branding.event)} Die verbindliche
+          Anmeldung mit allen Angaben zu eurem Wagen folgt später.
         </p>
       </div>
       <PreregistrationForm
