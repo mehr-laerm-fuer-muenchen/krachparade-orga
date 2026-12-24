@@ -195,6 +195,13 @@ test.describe("Kollektiv-Voranmeldung", () => {
 
     try {
       await setWindow(page, berlinDay(0), berlinDay(7));
+
+      // Spec 044: the public page shows the Vortreffen only once it has a date.
+      const meeting = guest.page.getByRole("region", { name: "Vortreffen", exact: true });
+      await setLocation(page, "", "", "");
+      await guest.page.goto("/voranmeldung");
+      await expect(guest.page.getByRole("button", { name: "Unverbindlich voranmelden" })).toBeVisible();
+      await expect(meeting).toHaveCount(0);
       await setLocation(page, berlinDay(30), "19:00 Uhr", "E2E Location");
 
       // Spec 038: the public start page links to the open form.
@@ -211,6 +218,9 @@ test.describe("Kollektiv-Voranmeldung", () => {
       const loadedAt = Date.now();
       await expect(guest.page.getByRole("heading", { level: 1, name: /Voranmeldung Krachparade/ })).toBeVisible();
       await expect(guest.page.getByText(/Voranmeldung offen bis/)).toBeVisible();
+      await expect(meeting).toContainText(`${berlinDay(30).split("-").reverse().join(".")}, 19:00 Uhr`);
+      await expect(meeting).toContainText("Teilnahme am Vortreffen ist Voraussetzung");
+      expect(await guest.page.content(), "Ort darf nicht öffentlich sein").not.toContain("E2E Location");
       // The Vortreffen is binding: without it no participation.
       await expect(guest.page.getByText(/verbindlichen Vortreffen\. Die Teilnahme am Vortreffen ist Voraussetzung/)).toBeVisible();
       await expectNoHorizontalScroll(guest.page);

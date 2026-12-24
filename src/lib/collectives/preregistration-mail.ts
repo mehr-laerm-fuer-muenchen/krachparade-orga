@@ -61,6 +61,13 @@ export function formatEventDate(date: string): string {
   return `${WEEKDAY.format(new Date(Date.UTC(year, month - 1, day)))}, ${formatGermanDate(date)}`;
 }
 
+/** Spec 044: "Samstag, 16.01.2027, 19:00 Uhr" for the public page; null without a date. */
+export function publicEventLabel(eventDate: string | null, eventTime: string | null): string | null {
+  if (!eventDate) return null;
+  const time = eventTime ? singleLine(eventTime) : "";
+  return time ? `${formatEventDate(eventDate)}, ${time}` : formatEventDate(eventDate);
+}
+
 /** The maintained parts of the invite as label/value pairs, empty when none. */
 export function eventLines(event: PreregistrationEvent): [label: string, value: string][] {
   const time = event.eventTime ? singleLine(event.eventTime) : "";

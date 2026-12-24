@@ -274,6 +274,7 @@ export function PreregistrationLocationForm({
       </h3>
       <p className="text-sm text-muted">
         Leer gelassen, steht in der Mail eine allgemeine Einladung: Datum und Ort schicken wir noch rechtzeitig.
+        Datum und Uhrzeit stehen auch öffentlich auf der Voranmeldung, der Ort nur in der Mail.
       </p>
       <div className="grid gap-3 desk:grid-cols-[auto_auto_1fr]">
         <label className="flex flex-col gap-1">
