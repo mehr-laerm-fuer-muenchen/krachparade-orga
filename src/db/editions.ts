@@ -10,7 +10,7 @@ export const getCurrentEdition = cache(async (): Promise<Edition | undefined> =>
   return edition;
 });
 
-/** Call `updateTag` with this after changing the name, the D-Day or a window of an edition. */
+/** Call `updateTag` with this after changing the name, the D-Day, a window or the preparatory meeting of an edition. */
 export const PUBLIC_EDITION_TAG = "edition";
 
 export type PublicEdition = Pick<
@@ -21,13 +21,16 @@ export type PublicEdition = Pick<
   | "registrationClosesOn"
   | "preregistrationOpensOn"
   | "preregistrationClosesOn"
+  | "preregistrationEventDate"
+  | "preregistrationEventTime"
 >;
 
 /**
  * D-Day and windows for the pages without login (spec 039), cached across
  * requests so visitors and bots do not keep the database awake. "Today" is
  * never part of it, and the server actions check the window with
- * `getCurrentEdition`. Null before the first seed.
+ * `getCurrentEdition`. The place of the preparatory meeting is left out on
+ * purpose: it only goes out by mail (spec 044). Null before the first seed.
  */
 export async function getPublicEdition(): Promise<PublicEdition | null> {
   "use cache";
@@ -41,6 +44,8 @@ export async function getPublicEdition(): Promise<PublicEdition | null> {
       registrationClosesOn: editions.registrationClosesOn,
       preregistrationOpensOn: editions.preregistrationOpensOn,
       preregistrationClosesOn: editions.preregistrationClosesOn,
+      preregistrationEventDate: editions.preregistrationEventDate,
+      preregistrationEventTime: editions.preregistrationEventTime,
     })
     .from(editions)
     .where(eq(editions.isCurrent, true))

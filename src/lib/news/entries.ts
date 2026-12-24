@@ -16,6 +16,21 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "044-vortreffen-anzeigen",
+    date: "2026-12-24",
+    title: "Vortreffen steht auf der Voranmeldung",
+    items: [
+      {
+        lead: "Termin vorab sichtbar",
+        text: "Kollektive sehen Tag und Uhrzeit des Vortreffens schon, bevor sie das Formular ausfüllen.",
+      },
+      {
+        lead: "Eintragen wie bisher",
+        text: "Admins pflegen den Termin unter „Kollektive“, der Ort steht weiter nur in der Bestätigungs-Mail.",
+      },
+    ],
+  },
+  {
     id: "041-doku-seite",
     date: "2026-12-20",
     title: "Es gibt jetzt eine Doku",

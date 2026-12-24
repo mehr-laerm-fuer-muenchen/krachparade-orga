@@ -392,6 +392,8 @@ export async function updatePreregistrationLocation(
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? GENERIC_ERROR };
   await setPreregistrationLocation(edition.id, parsed.data);
   revalidatePreregistration();
+  // Spec 044: /voranmeldung shows date and time.
+  updateTag(PUBLIC_EDITION_TAG);
   return { ok: true };
 }
 

@@ -7,7 +7,7 @@ import { getBranding } from "@/db/branding";
 import { getPublicEdition } from "@/db/editions";
 import { eventAt, formsReady, senderOf } from "@/lib/branding";
 import { newFormToken } from "@/lib/collectives/form-token";
-import { attendanceRequired } from "@/lib/collectives/preregistration-mail";
+import { attendanceRequired, publicEventLabel } from "@/lib/collectives/preregistration-mail";
 import { retentionEnd } from "@/lib/collectives/retention";
 import { turnstileEnvFromProcess, turnstileMode } from "@/lib/collectives/turnstile";
 import { registrationState } from "@/lib/collectives/window";
@@ -73,6 +73,7 @@ async function Preregistration() {
   const formToken = newFormToken();
 
   const dDay = formatGermanDate(edition.dDay);
+  const meeting = publicEventLabel(edition.preregistrationEventDate, edition.preregistrationEventTime);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -95,6 +96,18 @@ async function Preregistration() {
           Anmeldung mit allen Angaben zu eurem Wagen folgt später.
         </p>
       </div>
+      {meeting ? (
+        <section
+          aria-labelledby="vortreffen"
+          className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 desk:p-6"
+        >
+          <h2 id="vortreffen" className="text-lg font-semibold">
+            Vortreffen
+          </h2>
+          <p className="text-lg">{meeting}</p>
+          <p>{attendanceRequired(branding.event)}</p>
+        </section>
+      ) : null}
       <PreregistrationForm
         retentionEndLabel={formatGermanDate(retentionEnd(edition.dDay))}
         formToken={formToken}

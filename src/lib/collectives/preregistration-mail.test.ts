@@ -7,6 +7,7 @@ import {
   escapeHtml,
   formatEventDate,
   preregistrationMail,
+  publicEventLabel,
   type PreregistrationEvent,
 } from "./preregistration-mail";
 
@@ -17,6 +18,18 @@ const PERSON = {
 };
 const NO_EVENT: PreregistrationEvent = { eventDate: null, eventTime: null, eventLocation: null };
 const EVENT: PreregistrationEvent = { eventDate: "2027-01-16", eventTime: "19:00 Uhr", eventLocation: "Feierwerk" };
+
+describe("publicEventLabel", () => {
+  it("shows weekday, date and time", () => {
+    expect(publicEventLabel("2027-01-16", "19:00 Uhr")).toBe("Samstag, 16.01.2027, 19:00 Uhr");
+  });
+
+  it("shows only the date without a time and nothing without a date", () => {
+    expect(publicEventLabel("2027-01-16", null)).toBe("Samstag, 16.01.2027");
+    expect(publicEventLabel("2027-01-16", " ")).toBe("Samstag, 16.01.2027");
+    expect(publicEventLabel(null, "19:00 Uhr")).toBeNull();
+  });
+});
 
 describe("preregistrationMail", () => {
   it("goes to the contact person with a clear subject", () => {
