@@ -36,10 +36,20 @@ export function PreregistrationReview({
   note: string;
 }) {
   const [status, setStatus] = useState(savedStatus);
+  const [lastSavedStatus, setLastSavedStatus] = useState(savedStatus);
   const [note, setNote] = useState(savedNote);
   const [statusMessage, setStatusMessage] = useState<Message>(null);
   const [noteMessage, setNoteMessage] = useState<Message>(null);
   const [pending, startTransition] = useTransition();
+
+  // Spec 045: sending the mail changes the status on the server; take it over.
+  if (savedStatus !== lastSavedStatus) {
+    setLastSavedStatus(savedStatus);
+    if (savedStatus !== status) {
+      setStatus(savedStatus);
+      setStatusMessage(null);
+    }
+  }
 
   const changeStatus = (value: PreregistrationStatus) => {
     if (pending || value === status) return;

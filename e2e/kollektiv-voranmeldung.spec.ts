@@ -296,8 +296,21 @@ test.describe("Kollektiv-Voranmeldung", () => {
       } else {
         await expectResendTooEarly(page);
       }
-      await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Eingeladen" }).click();
-      await expect(page.getByText("Status: Eingeladen.")).toBeVisible();
+      // Spec 045: the sent mail with the date sets "Eingeladen"; without a mail it stays "Neu".
+      const statusGroup = page.getByRole("group", { name: "Status" });
+      const statusButton = (label: string) => statusGroup.getByRole("button", { name: label });
+      await expect(async () => {
+        await page.reload();
+        await expect(statusButton(mailSent ? "Eingeladen" : "Neu")).toHaveAttribute("aria-pressed", "true", {
+          timeout: 2000,
+        });
+      }).toPass({ timeout: 15_000 });
+      const other = mailSent ? "Neu" : "Eingeladen";
+      await expect(async () => {
+        await statusButton(other).click();
+        await expect(page.getByText(`Status: ${other}.`)).toBeVisible({ timeout: 2000 });
+      }).toPass();
+      await expect(statusButton(other)).toHaveAttribute("aria-pressed", "true");
       await expectNoHorizontalScroll(page);
 
       await page.getByRole("button", { name: "Voranmeldung löschen" }).click();

@@ -4,7 +4,12 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { z } from "zod";
-import { countPreregistrations, preregistrationExists, preregistrationRow } from "@/db/collectives";
+import {
+  countPreregistrations,
+  markPreregistrationInvited,
+  preregistrationExists,
+  preregistrationRow,
+} from "@/db/collectives";
 import { getStoredBranding } from "@/db/branding";
 import { getCurrentEdition } from "@/db/editions";
 import { db } from "@/db/index";
@@ -50,14 +55,19 @@ const meta = z.object({
   turnstileToken: z.string().max(2048).optional(),
 });
 
-/** Sends the mail and notes the time; a failure leaves the preregistration as it is. */
-async function sendPreregistrationConfirmation(preregistrationId: string, mail: PreregistrationMail) {
+/** Sends the mail, notes the time and marks the collective as invited (spec 045); a failure leaves the preregistration as it is. */
+async function sendPreregistrationConfirmation(
+  preregistrationId: string,
+  mail: PreregistrationMail,
+  eventDate: string | null
+) {
   try {
     if (!(await sendMail(mail))) return;
     await db
       .update(collectivePreregistrations)
       .set({ confirmationSentAt: new Date() })
       .where(eq(collectivePreregistrations.id, preregistrationId));
+    await markPreregistrationInvited(preregistrationId, eventDate);
   } catch (error) {
     console.error(`[voranmeldung] Bestätigung: ${error instanceof Error ? error.name : "Fehler"}`);
   }
@@ -135,7 +145,7 @@ export async function submitPreregistration(
       },
       sender
     );
-    after(() => sendPreregistrationConfirmation(row.id, mail));
+    after(() => sendPreregistrationConfirmation(row.id, mail, edition.preregistrationEventDate));
     return { ok: true, id: row.id };
   } catch (error) {
     console.error(`[voranmeldung] ${error instanceof Error ? error.name : "Fehler"}`);

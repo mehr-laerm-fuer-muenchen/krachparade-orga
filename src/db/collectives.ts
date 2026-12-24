@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { statusAfterMail } from "@/lib/collectives/invited-status";
 import type {
   EventSize,
   HomeBase,
@@ -256,4 +257,22 @@ export async function releasePreregistrationConfirmation(id: string) {
     .update(collectivePreregistrations)
     .set({ confirmationSentAt: null })
     .where(eq(collectivePreregistrations.id, id));
+}
+
+/**
+ * Spec 045: "Neu" becomes "Eingeladen" once the mail with the date of the
+ * Vortreffen is out. The status is checked in the update itself, so a change
+ * made by hand in the meantime stays. Never throws: the mail is already out.
+ */
+export async function markPreregistrationInvited(id: string, eventDate: string | null) {
+  const status = statusAfterMail("new", eventDate);
+  if (status === "new") return;
+  try {
+    await db
+      .update(collectivePreregistrations)
+      .set({ status, updatedAt: new Date() })
+      .where(and(eq(collectivePreregistrations.id, id), eq(collectivePreregistrations.status, "new")));
+  } catch (error) {
+    console.error(`[voranmeldung] Status: ${error instanceof Error ? error.name : "Fehler"}`);
+  }
 }
