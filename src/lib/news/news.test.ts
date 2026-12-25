@@ -45,8 +45,8 @@ describe("latestNewsId", () => {
     expect(latestNewsId([])).toBeNull();
   });
 
-  it("is the entry of spec 044", () => {
-    expect(latestNewsId(NEWS)).toBe("044-vortreffen-anzeigen");
+  it("is the entry of spec 045", () => {
+    expect(latestNewsId(NEWS)).toBe("045-status-eingeladen");
   });
 });
 

@@ -16,6 +16,21 @@ export type NewsEntry = {
 
 export const NEWS: NewsEntry[] = [
   {
+    id: "045-status-eingeladen",
+    date: "2026-12-24",
+    title: "Eingeladene Kollektive erkennst du von selbst",
+    items: [
+      {
+        lead: "Status springt um",
+        text: "Geht die Mail mit dem Termin fürs Vortreffen raus, steht die Voranmeldung auf „Eingeladen“.",
+      },
+      {
+        lead: "Ohne Termin bleibt „Neu“",
+        text: "So siehst du, wer noch eine Einladung mit Datum braucht. Von Hand ändern geht weiter.",
+      },
+    ],
+  },
+  {
     id: "044-vortreffen-anzeigen",
     date: "2026-12-24",
     title: "Vortreffen steht auf der Voranmeldung",

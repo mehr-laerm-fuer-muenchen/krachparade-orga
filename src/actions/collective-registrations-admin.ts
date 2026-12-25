@@ -9,6 +9,7 @@ import {
   claimPreregistrationConfirmation,
   getPreregistration,
   getRegistration,
+  markPreregistrationInvited,
   releaseConfirmation,
   releasePreregistrationConfirmation,
   setPreregistrationLocation,
@@ -322,6 +323,7 @@ export async function resendPreregistrationConfirmation(
     (now) => claimPreregistrationConfirmation(entry.id, now),
     () => releasePreregistrationConfirmation(entry.id)
   );
+  if (result.ok) await markPreregistrationInvited(entry.id, edition.preregistrationEventDate);
   revalidatePreregistration(entry.id);
   return result;
 }
