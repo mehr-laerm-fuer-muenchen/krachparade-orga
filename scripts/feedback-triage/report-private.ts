@@ -22,7 +22,7 @@ import {
   renderPreview,
   type PreviewFile,
 } from "../../src/lib/feedback-triage/private-report";
-import { ERROR_FILE, OUT_DIR, bodyFile, describeError, ensureLabels, fail, gh, ghJson, type Label } from "./gh";
+import { ERROR_FILE, OUT_DIR, bodyFile, describeError, ensureLabels, fail, gh, ghJson, requireTargetRepo, type Label } from "./gh";
 
 const ERROR_LABEL: Label = { name: "triage-fehler", color: "b60205", description: "Die Feedback-Triage ist fehlgeschlagen" };
 const PREVIEW_LABEL: Label = { name: "triage-vorschau", color: "ededed", description: "Vorschau aus einem Trockenlauf der Triage" };
@@ -81,9 +81,9 @@ async function closeErrors(): Promise<void> {
 }
 
 async function main() {
+  requireTargetRepo();
   const runUrl = process.env.RUN_URL;
-  // Without GH_REPO, gh would write to the repo of this folder, which is public.
-  if (!process.env.GH_TOKEN || !process.env.GH_REPO || !runUrl) fail("GH_TOKEN, GH_REPO oder RUN_URL fehlt.");
+  if (!process.env.GH_TOKEN || !runUrl) fail("GH_TOKEN oder RUN_URL fehlt.");
   if (mode === "--fehler") return reportError(runUrl);
   if (mode === "--vorschau") return reportPreview(runUrl);
   if (mode === "--laeuft-wieder") return closeErrors();

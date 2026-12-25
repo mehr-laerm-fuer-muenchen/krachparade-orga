@@ -85,3 +85,13 @@ export function fail(message: string, details: string[] = [message]): never {
   console.error(`Abbruch: ${message}`);
   process.exit(1);
 }
+
+const TARGET_REPO = "mehr-laerm-fuer-muenchen/krachparade-feedback";
+
+/**
+ * Call before anything is written to GitHub. Without GH_REPO, gh would write
+ * to the repo of the current folder, which is public.
+ */
+export function requireTargetRepo(): void {
+  if (process.env.GH_REPO !== TARGET_REPO) fail("GH_REPO ist nicht das private Ziel-Repo. Nichts veröffentlicht.");
+}

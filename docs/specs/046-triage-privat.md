@@ -109,3 +109,4 @@ Rückweg: Repo-Variable `AGENT_TRIAGE` auf `aus` stellen. Dann läuft die Triage
 - B3: Auch „GitHub lesen“, „DB lesen“ und „Agent nachprüfen“ schreiben ihren Grund nach `fehler.txt`. (von Franz freigegeben)
 - B3: Der Agent-Schritt hat ein eigenes Zeitlimit von 20 Minuten, weil `failure()` beim Zeitlimit des ganzen Jobs nicht greift. (von Franz freigegeben)
 - B3: Ein Trockenlauf ohne Neues legt trotzdem ein Vorschau-Issue an („Keine neuen Meldungen“). (von Franz freigegeben)
+- B1: `publish.ts` (ohne `--trocken`) und `report-private.ts` brechen sofort ab, wenn `GH_REPO` nicht genau `mehr-laerm-fuer-muenchen/krachparade-feedback` ist. Beide nutzen dieselbe Prüfung `requireTargetRepo` in `gh.ts`. So kann auch ein lokaler Start nichts ins öffentliche Repo schreiben. (von Franz freigegeben)

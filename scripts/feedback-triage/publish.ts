@@ -38,7 +38,7 @@ import { validateResult, type TopicRef, type TriageResult } from "../../src/lib/
 import { maskSensitive, neutralizeMentions } from "../../src/lib/feedback-triage/sanitize";
 import { findSecretPatterns } from "../../src/lib/feedback-triage/secrets";
 import { PRIORITY_LABELS, highestPriority, topicsToClose, type Priority } from "../../src/lib/feedback-triage/topics";
-import { OUT_DIR, bodyFile, describeError, ensureLabels, fail, gh, type Label } from "./gh";
+import { OUT_DIR, bodyFile, describeError, ensureLabels, fail, gh, requireTargetRepo, type Label } from "./gh";
 
 const MAX_DRAFTS = 3;
 const MAX_SKETCHES = 2;
@@ -447,6 +447,7 @@ async function emit({ input, topics, closedToday, result, rejected, drafts, sket
 // ---------- main ----------
 
 async function main() {
+  if (!dryRun) requireTargetRepo();
   if (!now) fail("--now ist kein Zeitpunkt (z. B. 2026-11-06T05:45:00.000Z).");
   if (!dryRun && !process.env.GH_TOKEN) fail("GH_TOKEN fehlt.");
   if (closeOnly) return closeTopics();
