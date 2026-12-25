@@ -9,7 +9,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { readCursor } from "../../src/lib/feedback-triage/cursor";
 import { readTopicMarker } from "../../src/lib/feedback-triage/topics";
-import { OUT_DIR, fail, ghJson } from "./gh";
+import { OUT_DIR, describeError, fail, ghJson } from "./gh";
 
 type IssueJson = { number: number; title: string; body?: string; labels?: { name: string }[] };
 
@@ -50,4 +50,7 @@ async function main() {
   );
 }
 
-main().catch((error: unknown) => fail(error instanceof Error && error.name === "GhError" ? error.message : "Unerwarteter Fehler."));
+main().catch((error: unknown) => {
+  const { reason, details } = describeError(error);
+  fail(`GitHub lesen: ${reason}`, details.map((detail) => `GitHub lesen: ${detail}`));
+});

@@ -99,3 +99,13 @@ Rückweg: Repo-Variable `AGENT_TRIAGE` auf `aus` stellen. Dann läuft die Triage
 ## Abweichungen beim Bau
 
 (von Claude Code zu ergänzen, mit „(von Franz freigegeben)“; den Haken oben setzt nur Franz)
+
+- B1: „Ziel-Repo ist privat?“ nennt `gh repo view` das Repo ausdrücklich, weil der Befehl `GH_REPO` ignoriert und sonst das Repo im aktuellen Ordner prüft. (von Franz freigegeben)
+- B2: Die Fehlerausgabe (stderr) des Agenten landete im öffentlichen Log. Der Workflow leitet sie in eine Datei unter `runner.temp`, `agent.sh` bleibt unverändert. Ins private Fehler-Issue kommen höchstens die letzten 500 Zeichen, geprüft und maskiert wie die anderen Texte. (von Franz freigegeben)
+- B2: Bei `gh`-Fehlern und `PublishError` stehen im öffentlichen Log nur allgemeiner Grund und Anzahl, der genaue Text nur in `fehler.txt`. (von Franz freigegeben)
+- B3: Der Link zum Lauf wird nicht maskiert, weil `maskSensitive` die Lauf-Nummer für eine Telefonnummer hält. (von Franz freigegeben)
+- B3: Bei einem Geheimnis-Treffer nennt `publish.ts` nur noch die Stelle, nicht das Muster; dessen Name würde die Prüfung des Fehler-Issues erneut auslösen. Jeder Textteil wird einzeln geprüft, nur der betroffene fällt weg. (von Franz freigegeben)
+- B3: Fehler- und Vorschau-Issues entstehen nur, wenn „Ziel-Repo ist privat?“ erfolgreich war. (von Franz freigegeben)
+- B3: Auch „GitHub lesen“, „DB lesen“ und „Agent nachprüfen“ schreiben ihren Grund nach `fehler.txt`. (von Franz freigegeben)
+- B3: Der Agent-Schritt hat ein eigenes Zeitlimit von 20 Minuten, weil `failure()` beim Zeitlimit des ganzen Jobs nicht greift. (von Franz freigegeben)
+- B3: Ein Trockenlauf ohne Neues legt trotzdem ein Vorschau-Issue an („Keine neuen Meldungen“). (von Franz freigegeben)

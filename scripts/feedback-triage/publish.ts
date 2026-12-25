@@ -11,11 +11,12 @@
 //
 // Texts always go to gh via --body-file. Before anything is written, every
 // text is built once and checked for secret patterns (src/lib/feedback-triage/
-// secrets.ts); a hit stops the run without publishing. Prints numbers only.
+// secrets.ts); a hit stops the run without publishing. Prints numbers only:
+// log and job summary are public (spec 046), the exact reasons of an error go
+// to triage-out/fehler.txt for the private error issue (report-private.ts).
 
 import { existsSync } from "node:fs";
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { formatGermanDate, todayInBerlin } from "../../src/lib/dday";
@@ -37,13 +38,13 @@ import { validateResult, type TopicRef, type TriageResult } from "../../src/lib/
 import { maskSensitive, neutralizeMentions } from "../../src/lib/feedback-triage/sanitize";
 import { findSecretPatterns } from "../../src/lib/feedback-triage/secrets";
 import { PRIORITY_LABELS, highestPriority, topicsToClose, type Priority } from "../../src/lib/feedback-triage/topics";
-import { OUT_DIR, fail, gh } from "./gh";
+import { OUT_DIR, bodyFile, describeError, ensureLabels, fail, gh, type Label } from "./gh";
 
 const MAX_DRAFTS = 3;
 const MAX_SKETCHES = 2;
 const CLOSED_KEEP = 20;
 
-const LABELS: { name: string; color: string; description: string }[] = [
+const LABELS: Label[] = [
   { name: "feedback-triage", color: "c5def5", description: "Tages-Bericht der Feedback-Triage" },
   { name: "feedback-thema", color: "bfd4f2", description: "Thema aus dem App-Feedback (ein Issue je Thema)" },
   { name: "spec-entwurf", color: "d4c5f9", description: "Spec-Entwurf aus der Triage, ohne Nummer, startet keinen Agenten" },
@@ -121,18 +122,6 @@ class PublishError extends Error {
   }
 }
 
-let bodyDir: string | null = null;
-let bodyCount = 0;
-
-/** Writes a text to a temporary file for `--body-file`. */
-async function bodyFile(text: string): Promise<string> {
-  bodyDir ??= await mkdtemp(join(tmpdir(), "triage-"));
-  bodyCount += 1;
-  const file = join(bodyDir, `body-${bodyCount}.md`);
-  await writeFile(file, text);
-  return file;
-}
-
 async function preview(name: string, text: string): Promise<void> {
   await mkdir(path("vorschau"), { recursive: true });
   await writeFile(path(`vorschau/${name}`), text);
@@ -176,10 +165,10 @@ function toRenderEntry(entry: Entry): RenderEntry {
 type Pass = "check" | "write";
 let pass: Pass = "check";
 
+/** Names only the place: the pattern's name would trigger the check of the error issue again. */
 function checkSecrets(where: string, ...texts: string[]): void {
-  const hits = [...new Set(texts.flatMap(findSecretPatterns))];
-  if (hits.length > 0) {
-    throw new PublishError([`Geheimnis-Muster (${hits.join(", ")}) in ${where} – nichts veröffentlicht`]);
+  if (texts.some((text) => findSecretPatterns(text).length > 0)) {
+    throw new PublishError([`Geheimnis-Muster in ${where} – nichts veröffentlicht`]);
   }
 }
 
@@ -218,15 +207,6 @@ async function editLabels(number: number | null, add: string[], remove: string[]
     ...add.flatMap((label) => ["--add-label", label]),
     ...remove.flatMap((label) => ["--remove-label", label]),
   ]);
-}
-
-async function ensureLabels(): Promise<void> {
-  const existing = JSON.parse(await gh(["label", "list", "--limit", "500", "--json", "name"])) as { name: string }[];
-  const names = new Set(existing.map((label) => label.name));
-  for (const label of LABELS) {
-    if (names.has(label.name)) continue;
-    await gh(["label", "create", label.name, "--color", label.color, "--description", label.description]);
-  }
 }
 
 // ---------- mode: close ----------
@@ -475,23 +455,22 @@ async function main() {
   pass = "check";
   await emit(prepared);
   pass = "write";
-  if (!dryRun) await ensureLabels();
+  if (!dryRun) await ensureLabels(LABELS);
   await emit(prepared);
 }
 
 main().catch(async (error: unknown) => {
-  const reasons =
+  const step = closeOnly ? "Schließen" : "Veröffentlichen";
+  const { reason, details } =
     error instanceof PublishError
-      ? error.reasons
-      : [error instanceof Error && error.name === "GhError" ? error.message : "Unerwarteter Fehler."];
-  await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(path("fehler.txt"), reasons.join("\n") + "\n");
+      ? { reason: "Prüfung vor dem Veröffentlichen nicht bestanden.", details: error.reasons }
+      : describeError(error);
+  // Public: general reason and number only.
+  const text = `${reason} Anzahl Gründe: ${details.length}.`;
   await summary([
-    `### ❌ Feedback-Triage: ${closeOnly ? "Schließen" : "Veröffentlichen"} fehlgeschlagen`,
+    `### ❌ Feedback-Triage: ${step} fehlgeschlagen`,
     "",
-    ...reasons.slice(0, 50).map((reason) => `- ${reason.replace(/[<>]/g, "")}`),
-    "",
-    "Nichts weiter veröffentlicht. Details im Artefakt (fehler.txt).",
+    `${text} Nichts weiter veröffentlicht. Einzelheiten stehen im privaten Fehler-Issue.`,
   ]).catch(() => undefined);
-  fail(reasons.length === 1 ? reasons[0] : `${reasons.length} Fehler, siehe ${OUT_DIR}/fehler.txt`);
+  fail(`${step}: ${text}`, details.map((detail) => `${step}: ${detail}`));
 });
