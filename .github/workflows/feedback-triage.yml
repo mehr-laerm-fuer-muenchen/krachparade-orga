@@ -9,6 +9,10 @@ name: Feedback-Triage
 # - The agent step has no database variable and no GitHub token, no Bash, no
 #   web, no MCP servers (scripts/feedback-triage/agent.sh).
 # - Feedback texts never reach a `run:` command line, only files.
+#
+# Spec 046: this repo is public, so log and job summary hold only general
+# reasons and numbers, and there are no artifacts. All issues (topics, daily
+# issue, errors, previews) go to the private repo in GH_REPO.
 
 on:
   schedule:
@@ -17,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       trocken:
-        description: "Trocken: nichts anlegen, nichts schließen, nur Vorschau im Artefakt"
+        description: "Trocken: nichts anlegen, nichts schließen, nur ein Vorschau-Issue im privaten Repo"
         type: choice
         options: [nein, ja]
         default: nein
@@ -40,8 +44,9 @@ jobs:
     permissions:
       contents: read
     env:
-      GH_REPO: ${{ github.repository }}
+      GH_REPO: mehr-laerm-fuer-muenchen/krachparade-feedback
       TROCKEN: ${{ inputs.trocken == 'ja' && '--trocken' || '' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Bot-Token erzeugen
         id: bot
@@ -49,7 +54,24 @@ jobs:
         with:
           client-id: ${{ secrets.KPORGA_BOT_CLIENT_ID }}
           private-key: ${{ secrets.KPORGA_BOT_PRIVATE_KEY }}
+          owner: mehr-laerm-fuer-muenchen
+          repositories: krachparade-feedback
           permission-issues: write
+
+      # The repo is named explicitly: `gh repo view` ignores GH_REPO.
+      - name: "Ziel-Repo ist privat?"
+        id: privat
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: |
+          set -euo pipefail
+          sichtbarkeit=$(gh repo view "$GH_REPO" --json visibility --jq .visibility 2>/dev/null || true)
+          if [ "$sichtbarkeit" != "PRIVATE" ]; then
+            meldung="Ziel-Repo ist nicht privat oder nicht erreichbar. Nichts gelesen, nichts veröffentlicht."
+            printf '### ❌ Feedback-Triage\n\n%s\n' "$meldung" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$meldung"
+            exit 1
+          fi
 
       - name: main holen
         uses: actions/checkout@v7
@@ -93,15 +115,19 @@ jobs:
         if: steps.lage.outputs.bericht == 'true'
         run: npm install -g @anthropic-ai/claude-code@2.1.319
 
-      # No database variable and no GitHub token in this step.
+      # No database variable and no GitHub token in this step. Its error output
+      # goes to a file, the log is public. The time limit is shorter than the
+      # job's: a job timeout would skip the error issue.
       - name: "Schritt 4: Agent"
         id: agent
         if: steps.lage.outputs.bericht == 'true'
         continue-on-error: true
+        timeout-minutes: 20
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           PROTOKOLL: ${{ runner.temp }}/protokoll.jsonl
-        run: bash scripts/feedback-triage/agent.sh
+          AGENT_FEHLER: ${{ runner.temp }}/agent-fehler.txt
+        run: bash scripts/feedback-triage/agent.sh 2> "$AGENT_FEHLER"
 
       - name: Agent nachprüfen
         if: steps.lage.outputs.bericht == 'true'
@@ -116,27 +142,22 @@ jobs:
             art=$(jq -r 'select(.type == "result") | .subtype' "$PROTOKOLL" 2>/dev/null | tail -n 1 || true)
           fi
           if [ -f triage-out/AGENT_STOPP.md ]; then
-            grund="Der Agent hat gestoppt (triage-out/AGENT_STOPP.md)."
+            grund="Der Agent hat gestoppt."
           elif [ "$art" = "error_max_turns" ]; then
             grund="Der Agent hat das Zug-Limit (60) erreicht."
           elif [ "$AGENT_ERGEBNIS" != "success" ]; then
-            grund="Der Agent ist nicht sauber fertig geworden (Fehler oder Abbruch, Ergebnis: ${art:-unbekannt})."
+            grund="Der Agent ist nicht sauber fertig geworden (Fehler, Abbruch oder Zeitlimit von 20 Minuten)."
           elif [ ! -f triage-out/ergebnis.json ]; then
             grund="triage-out/ergebnis.json fehlt."
           elif [ -n "$(git status --porcelain)" ]; then
             grund="Der Agent hat Dateien außerhalb von triage-out/ geändert."
           fi
           if [ -n "$grund" ]; then
+            printf 'Agent: %s\n' "$grund" > triage-out/fehler.txt
             {
               echo "### ❌ Feedback-Triage: Agent"
               echo
-              echo "$grund Nichts veröffentlicht, Protokoll im Artefakt \`triage-protokoll\`."
-              if [ -f triage-out/AGENT_STOPP.md ]; then
-                echo
-                echo '```'
-                head -n 20 triage-out/AGENT_STOPP.md
-                echo '```'
-              fi
+              echo "$grund Nichts veröffentlicht. Einzelheiten stehen im privaten Fehler-Issue."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::$grund"
             exit 1
@@ -148,27 +169,24 @@ jobs:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
         run: pnpm exec tsx scripts/feedback-triage/publish.ts $TROCKEN
 
-      # Feedback texts stay in the issues of the private repo: input.json is
-      # not part of the artifact.
-      - name: Eingabe aus dem Artefakt nehmen
-        if: always()
-        run: rm -f triage-out/input.json
+      - name: Vorschau-Issue anlegen
+        if: success() && steps.privat.outcome == 'success' && inputs.trocken == 'ja'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: pnpm exec tsx scripts/feedback-triage/report-private.ts --vorschau
 
-      - name: triage-out sichern
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: triage-out
-          path: triage-out/
-          retention-days: 7
-          if-no-files-found: ignore
+      - name: Fehler-Issue schließen
+        if: success() && steps.privat.outcome == 'success' && inputs.trocken != 'ja'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: pnpm exec tsx scripts/feedback-triage/report-private.ts --laeuft-wieder
 
-      # Only on failure: the log contains the feedback texts the agent read.
-      - name: Protokoll des Agenten sichern
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: triage-protokoll
-          path: ${{ runner.temp }}/protokoll.jsonl
-          retention-days: 7
-          if-no-files-found: ignore
+      # Last step, so it also reports errors of the two steps above. Never
+      # writes to a repo that did not pass the check "Ziel-Repo ist privat?".
+      - name: Fehler-Issue anlegen
+        if: failure() && steps.privat.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          PROTOKOLL: ${{ runner.temp }}/protokoll.jsonl
+          AGENT_FEHLER: ${{ runner.temp }}/agent-fehler.txt
+        run: pnpm exec tsx scripts/feedback-triage/report-private.ts --fehler

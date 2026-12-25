@@ -16,15 +16,10 @@ import { FEEDBACK_KINDS } from "../../src/lib/feedback/kinds";
 import { FEEDBACK_STATUSES } from "../../src/lib/feedback/status";
 import { cursorFromArgument, parseMoment } from "../../src/lib/feedback-triage/cursor";
 import { selectForTriage, shortId, shouldReport, type TriageRow } from "../../src/lib/feedback-triage/select";
+import { OUT_DIR, fail } from "./gh";
 
-const OUT_DIR = "triage-out";
 const OUT_FILE = `${OUT_DIR}/input.json`;
 const LINK_BASE = "https://krachparade-orga.de/feedback/";
-
-function fail(message: string): never {
-  console.error(`Abbruch: ${message}`);
-  process.exit(1);
-}
 
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(name);
