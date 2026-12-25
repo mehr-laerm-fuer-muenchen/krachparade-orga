@@ -58,7 +58,7 @@ Die App läuft mit [Coolify](https://coolify.io) auf einem eigenen netcup-Server
 
 Du brauchst nur **eigene** Werte. Niemals fremde Datenbank-Adressen verwenden, und die `:prod`-Skripte sind tabu.
 
-1. Node in der Version aus `.node-version` (24.21.0) installieren, z. B. mit fnm oder nvm. pnpm in der Version aus `packageManager` in `package.json` kommt über Corepack:
+1. Node in der Version aus `.node-version` (24.24.0) installieren, z. B. mit fnm oder nvm. pnpm in der Version aus `packageManager` in `package.json` kommt über Corepack:
 
    ```bash
    corepack enable
